@@ -1,0 +1,2272 @@
+<!-- ========================================== -->
+<!-- 🚀 FRONTEND ENTRYPOINT (HTML5)             -->
+<!-- ========================================== -->
+<!-- This is the main UI shell for the DogOps platform. -->
+<!-- It serves the responsive web interface, handles SSO logins (Google/Microsoft), -->
+<!-- and dynamically loads the application logic via style.css and client JS. -->
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DogOps - Live Interactive Demo</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="demo-config.js"></script>
+    <script src="demo-api-shim.js"></script>
+</head>
+<body>
+
+    <audio id="clicker-audio" src="./assets/dog-clicker.mp3" preload="auto"></audio>
+    <audio id="oops-audio" src="./assets/oops.mp3" preload="auto"></audio>
+
+    
+   <div class="todo-container" id="login-container" style="max-width: 400px; justify-content: center;">
+        <h1><span class="emoji-paw">🐾</span> DogOps</h1>
+        <p class="subtitle">התחברות למערכת האילוף</p>
+
+        <div class="dog-details-card" style="margin: 0 auto; background: transparent; border: none; padding: 10px;">
+            <div class="input-subgroup full-width" style="margin-bottom: 15px;">
+                <label>אימייל:</label>
+                <div class="input-with-icon">
+                    <input type="email" id="login-email" placeholder="name@example.com" autocomplete="email" oninput="validateLoginFields()">
+                    <span id="login-email-icon" class="validation-icon"></span>
+                </div>
+            </div>
+            
+            <div class="input-subgroup full-width" style="margin-bottom: 25px;">
+                <label>סיסמה:</label>
+                <div class="input-with-icon">
+                    <input type="password" id="login-password" placeholder="••••••••" autocomplete="current-password" oninput="validateLoginFields()">
+                    <span id="login-pass-icon" class="validation-icon"></span>
+                </div>
+            </div>
+
+            <div id="g_id_onload"
+                 data-client_id="DEMO_OAUTH_DISABLED"
+                 data-callback="handleGoogleLogin">
+            </div>
+        
+        <!-- קונטיינר לשורת כפתורי ה-SSO -->
+        <div class="sso-buttons-container">
+            
+            <!-- כפתור גוגל (עיצוב מותאם עם Overlay שקוף) -->
+            <div class="sso-circle-btn custom-google-wrapper" title="התחבר עם גוגל">
+                <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/google/google-original.svg" alt="Google">
+                <div class="google-invisible-overlay">
+                    <div class="g_id_signin" 
+                         data-type="icon" 
+                         data-shape="circle" 
+                         data-theme="outline" 
+                         data-size="large">
+                    </div>
+                </div>
+            </div>
+            
+            <!-- כפתור מיקרוסופט -->
+            <a href="/api/auth/microsoft/login" class="sso-circle-btn" title="התחבר עם מיקרוסופט">
+                <img src="https://upload.wikimedia.org/wikipedia/commons/4/44/Microsoft_logo.svg" alt="Microsoft">
+            </a>
+
+            <!-- כפתור לינקדאין -->
+            <a href="/api/auth/linkedin/login" class="sso-circle-btn" title="התחבר עם לינקדאין">
+                <img src="https://upload.wikimedia.org/wikipedia/commons/c/ca/LinkedIn_logo_initials.png" alt="LinkedIn">
+            </a>
+
+        </div>
+
+            <script>
+            
+            window.onload = function() {
+                const urlParams = new URLSearchParams(window.location.search);
+                const token = urlParams.get('token');
+                
+                // אם זוהה טוקן של מיקרוסופט או לינקדאין בשורת הכתובת
+                if (token) {
+                    localStorage.setItem('dogOpsToken', token); 
+                    window.history.replaceState({}, document.title, "/");
+                    
+                    document.getElementById('login-container').style.display = 'none';
+                    document.getElementById('main-container').style.display = 'flex';
+                    document.getElementById('logout-btn').style.display = 'block'; 
+                    
+                    trackPawPosition();
+                    loadDogProfile();
+                    initQuickEvents(); 
+                    initAiQuickPrompts();
+                    fetchTodos();
+                }
+            };
+            
+            function handleGoogleLogin(response) {
+                // שליחת הטוקן שגוגל הנפיקה ל-Backend שלנו
+                fetch('/api/auth/google', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ token: response.credential })
+                })
+                .then(res => res.json())
+                .then(data => {
+                    if(data.access_token) {
+                        window.location.href = `/?token=${data.access_token}`;
+                    } else {
+                        alert('שגיאה באימות מול השרת');
+                    }
+                })
+                .catch(err => {
+                    console.error("Error:", err);
+                    alert("שגיאה בתקשורת עם השרת בזמן התחברות לגוגל.");
+                });
+            }
+            </script>
+                
+                <button class="btn-login" onclick="performLogin()" style="width: 100%; font-size: 18px; padding: 16px;">התחבר</button> 
+                <div style="text-align: center; margin-top: 15px;">
+                    <button class="btn-text-link" onclick="showForgotPassword()">שכחתי סיסמה</button>
+                </div>
+                <button class="btn-register" onclick="toggleForms()">אין עדיין חשבון? הירשם כאן</button>
+            </div>
+        </div>
+
+    <div class="todo-container" id="register-container" style="display: none; max-width: 400px; justify-content: center;">
+        <h1><span class="emoji-paw">🐾</span> הרשמה</h1>
+        <p class="subtitle">הצטרף לקהילת DogOps</p>
+
+        <div class="input-subgroup full-width" style="margin-bottom: 15px;">
+            <label>שם פרטי:</label>
+            <div class="input-with-icon">
+                <input type="text" id="reg-firstname" placeholder="למשל: שי" oninput="validateName('reg-firstname', 'fn-icon')">
+                <span id="fn-icon" class="validation-icon"></span>
+            </div>
+        </div>
+        <div class="input-subgroup full-width" style="margin-bottom: 15px;">
+            <label>שם משפחה:</label>
+            <div class="input-with-icon">
+                <input type="text" id="reg-lastname" placeholder="למשל: כהן" oninput="validateName('reg-lastname', 'ln-icon')">
+                <span id="ln-icon" class="validation-icon"></span>
+            </div>
+        </div>
+        <div class="input-subgroup full-width" style="margin-bottom: 15px;">
+            <label>שם הכלב/ה:</label>
+            <div class="input-with-icon">
+                <input type="text" id="reg-dogname" placeholder="איך קוראים לכלב/ה?" oninput="validateName('reg-dogname', 'dn-icon')">
+                <span id="dn-icon" class="validation-icon"></span>
+            </div>
+        </div>
+
+        <div class="dog-details-card" style="margin: 0 auto; background: transparent; border: none; padding: 10px;">
+            <div class="input-subgroup full-width" style="margin-bottom: 15px;">
+                <label>אימייל:</label>
+                <div class="input-with-icon">
+                    <input type="email" id="reg-email" placeholder="name@example.com" autocomplete="off" oninput="validateRegEmail()">
+                    <span id="reg-email-icon" class="validation-icon"></span>
+                </div>
+                <div id="email-error-msg" style="color: #fca5a5; font-size: 12px; margin-top: 4px; display: none;">המייל כבר רשום במערכת!</div>
+            </div>
+            <div class="input-subgroup full-width" style="margin-bottom: 15px;">
+                <label>סיסמה:</label>
+                <div class="input-with-icon">
+                    <input type="password" id="reg-password" placeholder="••••••••" autocomplete="new-password" oninput="validatePassword()">
+                    <span id="pass-icon" class="validation-icon"></span>
+                    <div id="password-reqs" class="password-reqs">
+                        <div id="req-length" class="req-item">❌ לפחות 8 תווים</div>
+                        <div id="req-upper" class="req-item">❌ אות גדולה באנגלית (A-Z)</div>
+                        <div id="req-lower" class="req-item">❌ אות קטנה באנגלית (a-z)</div>
+                        <div id="req-num" class="req-item">❌ מספר (0-9)</div>
+                        <div id="req-spec" class="req-item">❌ תו מיוחד (!@#$%^&*)</div>
+                    </div>
+                </div>
+            </div>
+            <div class="input-subgroup full-width" style="margin-bottom: 25px;">
+                <label>אימות סיסמה:</label>
+                <div class="input-with-icon">
+                    <input type="password" id="reg-password-confirm" placeholder="••••••••" autocomplete="new-password" oninput="validateConfirmPassword()">
+                    <span id="confirm-icon" class="validation-icon"></span>
+                </div>
+            </div>
+            
+            <button class="btn-login" onclick="performRegister()" style="width: 100%; font-size: 18px; padding: 16px;">צור חשבון</button> 
+            <button class="btn-register" onclick="toggleForms()">כבר רשום? התחבר כאן</button>
+        </div>
+    </div>
+
+    <div class="todo-container" id="forgot-password-container" style="display: none; max-width: 400px; justify-content: center;">
+        <h1><span class="emoji-paw">🐾</span> שחזור סיסמה</h1>
+        <p class="subtitle" id="forgot-subtitle">הזן אימייל לקבלת קוד איפוס</p>
+
+        <div class="dog-details-card" style="margin: 0 auto; background: transparent; border: none; padding: 10px;">
+            <div id="forgot-step-1">
+                <div class="input-subgroup full-width" style="margin-bottom: 15px;">
+                    <label>אימייל:</label>
+                    <div class="input-with-icon">
+                        <input type="email" id="forgot-email" placeholder="name@example.com" autocomplete="off" oninput="validateForgotEmail()">
+                        <span id="forgot-email-icon" class="validation-icon"></span>
+                    </div>
+                    <div id="forgot-email-msg" style="color: #fca5a5; font-size: 12px; margin-top: 4px; display: none;">המייל לא קיים במערכת!</div>
+                </div>
+                <button class="btn-login" onclick="sendResetCode()" style="width: 100%; font-size: 18px; padding: 16px;">שלח קוד איפוס</button>
+                <button class="btn-register" onclick="backToLoginFromForgot()">חזור להתחברות</button>
+            </div>
+            <div id="forgot-step-2" style="display: none;">
+                <div class="input-subgroup full-width" style="margin-bottom: 15px;">
+                    <label>קוד איפוס (6 ספרות):</label>
+                    <input type="text" id="reset-code" placeholder="123456" style="letter-spacing: 5px; font-weight: bold; text-align: center;">
+                </div>
+                <div class="input-subgroup full-width" style="margin-bottom: 15px;">
+                    <label>סיסמה חדשה:</label>
+                    <div class="input-with-icon">
+                        <input type="password" id="reset-new-password" placeholder="••••••••" oninput="validateResetPassword()">
+                        <span id="reset-pass-icon" class="validation-icon"></span>
+                    </div>
+                    <div style="font-size: 11px; color: #cbd5e1; margin-top: 5px;">חובה לכלול: אותיות קטנות וגדולות, מספר, ותו מיוחד.</div>
+                </div>
+                <button class="btn-login" onclick="performResetPassword()" style="width: 100%; font-size: 18px; padding: 16px;">אפס סיסמה</button>
+                <button class="btn-register" onclick="backToLoginFromForgot()">ביטול</button>
+            </div>
+        </div>
+    </div> 
+
+    <div class="todo-container" id="main-container" style="display: none;"> 
+        <button class="btn-header-logout" onclick="performLogout()" title="התנתק">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18.36 6.64a9 9 0 1 1-12.73 0"></path><line x1="12" y1="2" x2="12" y2="12"></line>
+            </svg>
+        </button> 
+        <button class="btn-header-settings" onclick="switchView('settings')" title="הגדרות חשבון">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="3"></circle>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+        </button>
+
+        <h1><span class="emoji-paw">🐾</span> DogOps Dashboard</h1>
+        <p class="subtitle">יומן מעקב התנהגות ואילוף בשטח</p>
+
+        <div id="welcome-greeting" class="welcome-greeting" style="display: none;"></div>
+
+        <div class="nav-menu">
+            <button id="tab-dashboard" class="nav-item active" onclick="switchView('dashboard')">📋 לוח דיווח</button>
+            <button id="tab-weather" class="nav-item" onclick="switchView('weather')">🌤️ מזג אוויר</button> <!-- 👈 הטאב החדש -->
+            <button id="tab-mydog" class="nav-item" onclick="switchView('mydog')">🐕 הכלב שלי</button>
+            <button id="tab-history" class="nav-item" onclick="switchView('history')">📜 היסטוריה</button>
+            <button id="tab-vaccines" class="nav-item" onclick="switchView('vaccines')">💉 פנקס רפואי</button>
+            <button id="tab-summaries" class="nav-item" onclick="switchView('summaries')">📝 סיכומים</button>
+            <button id="tab-ai" class="nav-item" onclick="switchView('ai')">🤖 עוזר AI</button>
+        </div>
+        
+        <div id="input-section">
+            <div class="input-group">
+                <input type="text" id="todo-input" placeholder="מה הכלב עשה עכשיו? (למשל: משך ברצועה...)">
+            </div> <div class="quick-actions-wrapper">
+                <select id="quick-events-select" onchange="handleQuickEventSelect()">
+                    <option value="" disabled selected>⚡ דיווח מהיר (נטען...)</option>
+                </select>
+
+                <div id="quick-event-inline-add" class="hidden quick-inline-ui">
+                    <select id="new-quick-event-type" class="quick-type-select">
+                        <option value="good">🟢</option>
+                        <option value="oops">🔴</option>
+                    </select>
+                    <input type="text" id="new-quick-event-input" placeholder="למשל: תקף את השואב אבק...">
+                    <button class="save-btn" onclick="saveInlineQuickEvent()">שמור</button>
+                    <button class="cancel-btn" onclick="cancelInlineQuickEvent()">ביטול</button>
+                </div>
+
+                <div id="quick-event-manage-ui" class="hidden quick-inline-ui manage-ui-container">
+                    <div style="font-size: 13px; margin-bottom: 12px; color: #bae6fd; font-weight: bold;">🛠️ ערוך או מחק דיווחים:</div>
+                    <div id="manage-events-list"></div>
+                    <button onclick="closeManageEvents()" class="cancel-btn" style="margin-top: 10px; width: 100%;">סגור ניהול</button>
+                </div>
+            </div>
+
+            <div class="advanced-inputs">
+                <div class="input-subgroup">
+                    <label for="todo-priority">🎯 חשיבות לעבודה:</label>
+                    <select id="todo-priority">
+                        <option value="קל">קל</option>
+                        <option value="בינוני" selected>בינוני</option>
+                        <option value="חשוב">חשוב 🚨</option>
+                    </select>
+                </div>
+                <div class="input-subgroup">
+                    <label for="todo-duedate">📅 תאריך יעד:</label>
+                    <input type="date" id="todo-duedate">
+                </div>
+                
+                <div class="input-subgroup full-width">
+                    <label for="todo-location">📍 מיקום האירוע (ושמירת מפה):</label>
+                    <div style="display: flex; gap: 8px;">
+                        <input type="text" id="todo-location" class="location-input" placeholder="איפה זה קרה? (למשל: פארק...)" style="flex: 1;">
+                        <button type="button" id="gps-btn" class="gps-btn" onclick="fetchGPS()" title="משוך מיקום נוכחי מלוויין">🛰️ צרף מיקום</button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="button-group">
+                <button class="btn-good" onclick="addDogEvent('good')">🟢 כלב טוב !</button>
+                <button class="btn-oops" onclick="addDogEvent('oops')">🔴 אופס...</button>
+            </div>
+        </div>
+
+        <div id="weather-section" style="display: none; flex-direction: column; align-items: center; width: 100%;">
+            <div class="dog-details-card" style="width: 100%; max-width: 400px; text-align: center;">
+                <h3 style="color: white; margin-top: 0; padding-bottom: 10px; border-bottom: 1px solid rgba(255,255,255,0.1);">🌤️ סטטוס שטח למאלף</h3>
+                <div id="weather-loading" style="color: #cbd5e1; margin: 20px 0;">📡 מתביית על מיקום הלוויין...</div>
+                <div id="weather-display" class="hidden">
+                    <div style="font-size: 50px;" id="we-emoji">☀️</div>
+                    <div style="font-size: 32px; font-weight: 800; color: white; margin-bottom: 5px;" id="we-temp">24°C</div>
+                    <div style="color: #bae6fd; font-size: 16px; font-weight: bold; margin-bottom: 15px;" id="we-desc">בהיר</div>
+                    <div style="font-size: 12px; color: #cbd5e1; margin-bottom: 15px;" id="we-wind">💨 מהירות רוח: 12 קמ"ש</div>
+                    <div style="background: rgba(0,0,0,0.3); padding: 12px; border-radius: 8px; font-size: 13px; color: #fef08a; line-height: 1.4; text-align: right;" id="we-tip"></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="mydog-section">
+            <div id="profile-pic-wrapper" class="profile-pic-container" onclick="handleProfilePicClick()" title="הצג/עדכן תמונה">
+                <img id="dog-profile-pic" src="" alt="">
+                <div id="dog-pic-placeholder" class="pic-placeholder">🐕</div>
+                <div class="profile-pic-overlay">📷 עדכן תמונה</div>
+                <input type="file" id="dog-pic-input" accept="image/*" onchange="handleImageUpload(event)" hidden>
+            </div>
+
+           <div class="dog-details-card">
+                <div class="input-subgroup full-width">
+                    <label>שם הכלב/ה:</label>
+                    <input type="text" id="dog-name" placeholder="למשל: ג'וי">
+                </div>
+                
+                <div class="input-subgroup full-width">
+                    <label>גזע:</label>
+                    <input type="text" id="dog-breed" placeholder="למשל: גולדן רטריבר">
+                </div>
+
+                <div class="input-subgroup">
+                   <label>עיר מגורים:</label>
+                   <input type="text" id="dog-city" disabled placeholder="הכנס עיר מגורים">
+                </div>
+                
+                <div class="input-subgroup full-width">
+                    <label>גיל נוכחי:</label>
+                    <input type="text" id="dog-age" placeholder="יחושב אוטומטית לפי תאריך הלידה..." disabled>
+                </div>
+                
+                <div class="input-subgroup full-width">
+                    <label>תאריך לידה:</label>
+                    <input type="date" id="dog-dob" onchange="calculateDogAge()">
+                </div>
+                
+                <div class="input-subgroup full-width">
+                    <label>מין:</label>
+                    <select id="dog-gender">
+                        <option value="זכר">זכר</option>
+                        <option value="נקבה">נקבה</option>
+                    </select>
+                </div>
+                
+                <div class="input-subgroup full-width">
+                    <label>סטטוס רפואי:</label>
+                    <select id="dog-status">
+                        <option value="מסורס">מסורס</option>
+                        <option value="לא מסורס">לא מסורס</option>
+                        <option value="מעוקרת">מעוקרת</option>
+                        <option value="לא מעוקרת">לא מעוקרת</option> 
+                    </select>
+                </div>
+                
+                <div class="input-subgroup full-width">
+                    <label>משקל (בק"ג):</label>
+                    <input type="number" id="dog-weight" placeholder="למשל: 30" step="0.1">
+                </div>
+
+                <div class="input-subgroup full-width">
+                    <label>מספר שבב:</label>
+                    <input type="text" id="dog-chip" placeholder="למשל: 981020000000000">
+                </div>
+
+                <div class="input-subgroup full-width">
+                    <label>אלרגיות / הערות מיוחדות:</label>
+                    <input type="text" id="dog-allergies" placeholder="למשל: רגישות לעוף, אלרגיה לפרעושים...">
+                </div>
+                
+                <div class="profile-actions">
+                    <button id="btn-edit-profile" class="btn-edit-profile hidden" onclick="enableProfileEdit()">✏️ ערוך פרטים</button>
+                    <button id="btn-save-profile" class="btn-save-profile" onclick="saveDogProfile()">💾 שמור פרטים</button>
+                </div>
+            </div> 
+
+    </div>
+    <div id="history-section" style="display: none;">
+            <div class="filter-group">
+                <button class="filter-btn active" id="filter-all" onclick="setFilter('all')">הכל</button>
+                <button class="filter-btn" id="filter-good" onclick="setFilter('good')">🟢 כלב טוב</button>
+                <button class="filter-btn" id="filter-oops" onclick="setFilter('oops')">🔴 אופס</button>
+            </div>
+            <div id="todo-list-container"></div>
+        </div>
+
+        <div id="vaccine-section">
+            <button class="btn-toggle-form" onclick="toggleVaccineForm()">➕ הוסף תיעוד רפואי חדש</button>
+            <div id="vaccine-form" class="vaccine-add-form">
+                <div class="advanced-inputs" style="margin-bottom: 0; background: transparent; border: none; padding: 0;">
+                    <div class="input-subgroup full-width">
+                        <label>סוג החיסון/טיפול:</label>
+                        <select id="vac-type" onchange="handleVaccineTypeChange()"> 
+                            <option value="משושה">💉 חיסון משושה</option>
+                            <option value="כלבת">🚨 חיסון כלבת</option>
+                            <option value="תולעת הפארק">🐛 תולעת הפארק (ספירוצירקה)</option>
+                            <option value="שעלת">🤧 חיסון שעלת</option>
+                            <option value="תילוע ופרעושים">💊 כדור תילוע / אמפולה</option>
+                            <option value="other">📝 אחר...</option> 
+                        </select>
+                        <input type="text" id="vac-type-other" class="dynamic-text-input hidden" placeholder="הקלידו סוג טיפול">
+                    </div>
+                    <div class="input-subgroup">
+                        <label>תאריך ביצוע:</label>
+                        <input type="date" id="vac-given-date">
+                    </div>
+                    <div class="input-subgroup">
+                        <label>תוקף עד (אופציונלי):</label>
+                        <input type="date" id="vac-expiry-date" placeholder="למשל עוד שנה">
+                    </div>
+                </div>
+                <button class="btn-submit-vaccine" onclick="addVaccine()">שמור טיפול</button>
+            </div>
+            <div id="vaccine-list-container"></div>
+        </div>
+
+        <div id="summaries-section" style="display: none; flex-direction: column; height: 100%;">
+            <button id="btn-manual-summary" onclick="generateManualSummary()">
+                ✨ הפק סיכום יומי להיום (ידני)
+            </button> 
+            <div id="summaries-typing" class="ai-typing" style="margin-bottom: 10px; text-align: center;">ה-AI מנתח את נתוני היום ומפיק סיכום...</div>
+            <div id="summaries-list-container" style="overflow-y: auto; flex-grow: 1; padding-right: 5px;"></div>
+        </div>
+
+        <div id="ai-section">
+            <div class="quick-actions-wrapper">
+                <select id="ai-quick-prompts-select" onchange="handleAiQuickPromptSelect()">
+                    <option value="" disabled selected>⚡ שאלות מהירות למאלף (נטען...)</option>
+                </select>
+
+                <div id="ai-quick-prompt-inline-add" class="hidden quick-inline-ui">
+                    <input type="text" id="new-ai-quick-prompt-input" placeholder="למשל: איך ללמד את הכלב 'ארצה'?">
+                    <button class="save-btn" onclick="saveInlineAiQuickPrompt()">שמור</button>
+                    <button class="cancel-btn" onclick="cancelInlineAiQuickPrompt()">ביטול</button>
+                </div>
+
+                <div id="ai-quick-prompt-manage-ui" class="hidden quick-inline-ui manage-ui-container">
+                    <div style="font-size: 13px; margin-bottom: 12px; color: #bae6fd; font-weight: bold;">🛠️ ערוך או מחק שאלות נפוצות:</div>
+                    <div id="manage-ai-prompts-list"></div>
+                    <button onclick="closeManageAiPrompts()" class="cancel-btn" style="margin-top: 10px; width: 100%;">סגור ניהול</button>
+                </div>
+            </div> 
+            
+            <div id="ai-chat-container">
+                <div class="ai-message bot">היי! אני המאלף הווירטואלי שלכם 🐾<br>אפשר לשאול אותי שאלות, להתייעץ על התנהגות, או לבקש ממני לנתח את ההיסטוריה שתיעדת!</div>
+            </div>
+            <div id="ai-typing-indicator" class="ai-typing">המאלף חושב...</div>
+            
+            <div class="ai-input-wrapper">
+                <input type="text" id="ai-input" placeholder="שאל אותי על אילוף..." onkeypress="handleAiKeyPress(event)">
+                <button onclick="handleAiSubmit()" title="שלח">🐾</button>
+            </div>
+        </div>
+
+        <div id="settings-section" style="display: none; flex-direction: column; align-items: center; padding: 10px; height: 100%; overflow-y: auto;">
+            <div class="dog-details-card" style="width: 100%; max-width: 400px; margin-top: 10px;">
+                <h3 style="color: white; margin-top: 0; text-align: center; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 15px;">⚙️ הגדרות חשבון</h3>
+                
+                <div class="input-subgroup full-width" style="margin-bottom: 15px;">
+                    <label>📧 החלפת אימייל</label>
+                    <div class="input-with-icon" style="margin-bottom: 5px;">
+                        <input type="email" id="set-new-email" placeholder="אימייל חדש..." oninput="validateSettingsEmail()">
+                        <span id="set-email-icon" class="validation-icon"></span>
+                    </div>
+                    <input type="password" id="set-email-pass" placeholder="סיסמה נוכחית לאישור..." style="background: rgba(0,0,0,0.5);">
+                    <button class="save-btn" onclick="performChangeEmail()" style="width: 100%; margin-top: 8px;">עדכן אימייל</button>
+                </div>
+
+                <div class="input-subgroup full-width" style="margin-bottom: 15px; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 15px;">
+                    <label>🔑 החלפת סיסמה</label>
+                    
+                    <div class="input-with-icon" style="margin-bottom: 5px;">
+                        <input type="password" id="set-current-pass" placeholder="סיסמה נוכחית..." oninput="validateSettingsCurrentPassword()">
+                        <span id="set-current-pass-icon" class="validation-icon"></span>
+                    </div>
+
+                    <div class="input-with-icon">
+                        <input type="password" id="set-new-pass" placeholder="סיסמה חדשה..." oninput="validateSettingsPassword()">
+                        <span id="set-pass-icon" class="validation-icon"></span>
+                        <div id="settings-password-reqs" class="password-reqs">
+                            <div id="set-req-length" class="req-item">❌ לפחות 8 תווים</div>
+                            <div id="set-req-upper" class="req-item">❌ אות גדולה באנגלית (A-Z)</div>
+                            <div id="set-req-lower" class="req-item">❌ אות קטנה באנגלית (a-z)</div>
+                            <div id="set-req-num" class="req-item">❌ מספר (0-9)</div>
+                            <div id="set-req-spec" class="req-item">❌ תו מיוחד (!@#$%^&*)</div>
+                        </div>
+                    </div>
+                    <button class="save-btn" onclick="performChangePassword()" style="width: 100%; margin-top: 8px;">עדכן סיסמה</button>
+                </div>
+
+                <div class="input-subgroup full-width" style="margin-bottom: 5px; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 15px;">
+                    <label style="color: #fca5a5;">⚠️ מחיקת חשבון לצמיתות</label>
+                    <button id="btn-show-settings-delete" class="cancel-btn" style="width: 100%; padding: 12px; border-radius: 8px; font-weight: bold; background: rgba(239, 68, 68, 0.15);" onclick="toggleSettingsDelete()">מחיקת חשבון</button>
+                    
+                    <div id="settings-delete-step-1" class="hidden" style="margin-top: 10px; background: rgba(239, 68, 68, 0.1); padding: 15px; border-radius: 8px; border: 1px solid rgba(239, 68, 68, 0.4);">
+                        <p style="color: #fca5a5; font-size: 12px; margin-top: 0; margin-bottom: 10px;">שלב 1/2: הכנס סיסמה נוכחית לזיהוי</p>
+                        <input type="password" id="set-delete-pass" placeholder="סיסמת החשבון..." style="background: rgba(0,0,0,0.5); margin-bottom: 10px;">
+                        <div style="display: flex; gap: 10px;">
+                            <button class="cancel-btn" onclick="verifySettingsDelete()" style="flex: 1; background: #ef4444; color: white;">המשך למחיקה</button>
+                            <button class="save-btn" onclick="toggleSettingsDelete()" style="flex: 1; background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.2); color: white;">ביטול</button>
+                        </div>
+                    </div>
+
+                    <div id="settings-delete-step-2" class="hidden" style="margin-top: 10px; background: rgba(220, 38, 38, 0.2); padding: 15px; border-radius: 8px; border: 2px solid #ef4444; text-align: center;">
+                        <p style="color: white; font-size: 14px; font-weight: bold; margin-top: 0; margin-bottom: 10px;">🚨 אזהרה אחרונה בהחלט! 🚨</p>
+                        <p style="color: #fca5a5; font-size: 12px; margin-bottom: 15px;">הפעולה תמחק את כל המידע והתמונות.<br>לא ניתן לשחזר.</p>
+                        <button class="cancel-btn" onclick="performDeleteAccount()" style="width: 100%; background: #b91c1c; color: white; padding: 12px; font-weight: bold; margin-bottom: 10px;">מחק את החשבון שלי לתמיד!</button>
+                        <button class="save-btn" onclick="toggleSettingsDelete()" style="width: 100%; background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.2); color: white;">ביטול מחיקה</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+    <button id="logout-btn" onclick="performLogout()" title="התנתק">
+        <span class="logout-icon">🚪</span>
+    </button> 
+
+    <script>
+        const API_URL = '/api/todos';
+        const VACCINES_API_URL = '/api/vaccines';
+        const clickerSound = document.getElementById('clicker-audio');
+        const oopsSound = document.getElementById('oops-audio');
+        
+        let currentFilter = 'all';
+        let currentView = 'dashboard';
+        let editingTodoId = null;
+        let currentGpsLink = null; 
+
+        // קריאה ראשונית לטעינת פרטי הכלב
+       // קריאה ראשונית לטעינת נתונים עם עליית הדף
+        // קריאה ראשונית לטעינת נתונים עם עליית הדף
+        // הסרנו את הטעינה האוטומטית מכאן כדי שלא ימשוך נתונים לפני התחברות
+        document.addEventListener('DOMContentLoaded', () => {
+            // בודק אם המשתמש כבר מחובר (יש טוקן)
+            if (localStorage.getItem('dogOpsToken')) {
+                document.getElementById('login-container').style.display = 'none';
+                document.getElementById('main-container').style.display = 'flex';
+                document.getElementById('logout-btn').style.display = 'block';
+                trackPawPosition();
+                loadDogProfile();
+                initQuickEvents(); 
+                initAiQuickPrompts();
+                fetchTodos();
+            }
+        }); 
+
+       // --- פונקציות התחברות אמיתיות מול השרת ---
+        async function performLogin() {
+            const email = document.getElementById('login-email').value.trim();
+            const password = document.getElementById('login-password').value;
+            const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+
+            if(!emailRegex.test(email) || password.length < 6) {
+                alert("אנא הזן כתובת אימייל תקינה וסיסמה חוקית.");
+                return;
+            }
+            // ... (מכאן ה-try catch מתחיל)
+
+            try {
+                const response = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+                const data = await response.json();
+                
+                if (response.ok) {
+                    localStorage.setItem('dogOpsToken', data.access_token);
+                    document.getElementById('login-container').style.display = 'none';
+                    document.getElementById('main-container').style.display = 'flex';
+                    document.getElementById('logout-btn').style.display = 'block'; 
+                    
+                    // 👇 הפקודות החסרות שמושכות את כל המידע מיד אחרי התחברות 👇
+                    trackPawPosition();
+                    loadDogProfile();
+                    initQuickEvents(); 
+                    initAiQuickPrompts();
+                    fetchTodos();
+                } else if (data.requires_reset) {
+                    // 👈 חסימת 90 יום!
+                    alert("🚨 " + data.error);
+                    document.getElementById('forgot-email').value = email;
+                    showForgotPassword();
+                } else {
+                    alert("שגיאה בהתחברות: " + (data.error || "נסה שוב"));
+                }
+            } catch (e) {
+                alert("שגיאת תקשורת מול השרת");
+            }
+        }
+
+        // --- פונקציות איפוס סיסמה אמיתיות ---
+        function showForgotPassword() {
+            document.getElementById('login-container').style.display = 'none';
+            document.getElementById('forgot-password-container').style.display = 'flex';
+            document.getElementById('forgot-step-1').style.display = 'block';
+            document.getElementById('forgot-step-2').style.display = 'none';
+        }
+
+        function backToLoginFromForgot() {
+            document.getElementById('forgot-password-container').style.display = 'none';
+            document.getElementById('login-container').style.display = 'flex';
+        }
+
+        function validateResetPassword() {
+            const pass = document.getElementById('reset-new-password').value;
+            const icon = document.getElementById('reset-pass-icon');
+            const passValid = pass.length >= 8 && /[A-Z]/.test(pass) && /[a-z]/.test(pass) && /[0-9]/.test(pass) && /[!@#$%^&*]/.test(pass);
+            icon.innerText = passValid ? '✅' : (pass.length > 0 ? '❌' : '');
+        }
+
+        async function sendResetCode() {
+            const email = document.getElementById('forgot-email').value.trim();
+            if (!email.includes('@')) return alert("הזן אימייל תקין");
+
+            const btn = event.target;
+            btn.innerText = "שולח אימייל... ⏳";
+            btn.disabled = true;
+
+            try {
+                const response = await fetch('/api/forgot-password', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email })
+                });
+                const data = await response.json();
+                
+                if (response.ok) {
+                    alert("✅ קוד אימות נשלח לאימייל שלך!");
+                    document.getElementById('forgot-step-1').style.display = 'none';
+                    document.getElementById('forgot-step-2').style.display = 'block';
+                    document.getElementById('forgot-subtitle').innerText = "הזן את הקוד שקיבלת במייל";
+                } else {
+                    alert(data.error);
+                }
+            } catch (e) {
+                alert("שגיאת תקשורת");
+            } finally {
+                btn.innerText = "שלח קוד איפוס";
+                btn.disabled = false;
+            }
+        }
+
+        async function performResetPassword() {
+            const email = document.getElementById('forgot-email').value.trim();
+            const code = document.getElementById('reset-code').value.trim();
+            const newPassword = document.getElementById('reset-new-password').value;
+
+            const passValid = newPassword.length >= 8 && /[A-Z]/.test(newPassword) && /[a-z]/.test(newPassword) && /[0-9]/.test(newPassword) && /[!@#$%^&*]/.test(newPassword);
+            if (!passValid) return alert("הסיסמה החדשה לא עומדת בדרישות האבטחה.");
+
+            try {
+                const response = await fetch('/api/reset-password', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, code, new_password: newPassword })
+                });
+                const data = await response.json();
+                
+                if (response.ok) {
+                    alert("✅ הסיסמה שונתה בהצלחה! אפשר להתחבר כעת.");
+                    document.getElementById('login-password').value = "";
+                    backToLoginFromForgot();
+                } else {
+                    alert("❌ " + data.error);
+                }
+            } catch (e) {
+                alert("שגיאת תקשורת");
+            }
+        }
+
+        async function performRegister() {
+            const email = document.getElementById('reg-email').value;
+            const password = document.getElementById('reg-password').value;
+            const confirmPassword = document.getElementById('reg-password-confirm').value;
+            const firstName = document.getElementById('reg-firstname').value.trim();
+            const lastName = document.getElementById('reg-lastname').value.trim();
+            const dogName = document.getElementById('reg-dogname').value.trim(); 
+
+            const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+            if (!emailRegex.test(email)) return alert("נא להזין כתובת אימייל תקינה (לדוגמה: name@example.com).");
+            if (!isEmailValidForReg) return alert("האימייל שגוי או שכבר קיים במערכת.");
+
+            const nameRegex = /^[A-Za-zא-ת\s\'-]+$/;
+            if (!nameRegex.test(firstName) || firstName.length < 2) return alert("נא להזין שם פרטי תקין (אותיות עברית/אנגלית בלבד).");
+            if (!nameRegex.test(lastName) || lastName.length < 2) return alert("נא להזין שם משפחה תקין (אותיות עברית/אנגלית בלבד).");
+            if (!nameRegex.test(dogName) || dogName.length < 2) return alert("נא להזין את שם הכלב (אותיות עברית/אנגלית בלבד).");
+
+            const passValid = password.length >= 8 && /[A-Z]/.test(password) && /[a-z]/.test(password) && /[0-9]/.test(password) && /[!@#$%^&*]/.test(password);
+            if (!passValid) return alert("הסיסמה לא עומדת בדרישות האבטחה.");
+            
+            if (password !== confirmPassword) return alert("הסיסמאות לא תואמות!");
+
+            try {
+                const response = await fetch('/api/register', {
+                // ... (המשך הפונקציה נשאר אותו דבר)
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    // 👈 חדש: מכניסים את הנתונים החדשים לבקשה
+                    body: JSON.stringify({ email, password, first_name: firstName, last_name: lastName, dog_name: dogName }) 
+                });
+
+                const data = await response.json(); // 👈 השורה שנמחקה בטעות והוחזרה!
+                
+                // ... המשך הפונקציה נשאר זהה ...
+                if (response.ok) {
+                    alert("ההרשמה הצליחה! עכשיו אפשר להתחבר.");
+                    // מנקה את השדות כדי שהדפדפן לא יזכור אותם בטופס ההתחברות בטעות
+                    document.getElementById('reg-email').value = "";
+                    document.getElementById('reg-password').value = "";
+                    document.getElementById('reg-password-confirm').value = "";
+                    toggleForms();
+                } else {
+                    alert("שגיאה בהרשמה: " + data.error);
+                }
+            } catch (e) {
+                alert("שגיאת תקשורת מול השרת");
+            }
+        }
+
+        let emailCheckTimeout = null;
+        let isEmailValidForReg = false;
+
+        function openSettingsModal() { document.getElementById('settings-modal').style.display = 'flex'; }
+        function closeSettingsModal() { document.getElementById('settings-modal').style.display = 'none'; }
+
+        async function performChangeEmail() {
+            const newEmail = document.getElementById('set-new-email').value;
+            const password = document.getElementById('set-email-pass').value;
+            if(!newEmail.includes('@') || !password) return alert("אנא מלא את כל השדות בצורה תקינה.");
+            
+            try {
+                const res = await fetch('/api/account/email', {
+                    method: 'PUT', headers: getAuthHeaders(),
+                    body: JSON.stringify({ new_email: newEmail, password })
+                });
+                const data = await res.json();
+                if(res.ok) { alert("✅ האימייל שונה בהצלחה!"); document.getElementById('set-new-email').value = ''; document.getElementById('set-email-pass').value = ''; }
+                else alert("❌ " + data.error);
+            } catch(e) { alert("שגיאת תקשורת."); }
+        }
+
+        async function performChangePassword() {
+            const currentPass = document.getElementById('set-current-pass').value;
+            const newPass = document.getElementById('set-new-pass').value;
+            if(!currentPass || newPass.length < 8) return alert("הסיסמה החדשה חייבת להכיל 8 תווים לפחות.");
+            
+            try {
+                const res = await fetch('/api/account/password', {
+                    method: 'PUT', headers: getAuthHeaders(),
+                    body: JSON.stringify({ current_password: currentPass, new_password: newPass })
+                });
+                const data = await res.json();
+                if(res.ok) { alert("✅ הסיסמה שונתה בהצלחה!"); document.getElementById('set-current-pass').value = ''; document.getElementById('set-new-pass').value = ''; }
+                else alert("❌ " + data.error);
+            } catch(e) { alert("שגיאת תקשורת."); }
+        }
+
+        async function performDeleteAccount() {
+            let password = '';
+            if (!window.currentUserAuthProvider || window.currentUserAuthProvider === 'local') {
+                password = document.getElementById('set-delete-pass').value;
+                if (!password) return alert("חובה להזין סיסמה לאישור המחיקה.");
+            }
+            if (!confirm("האם אתה בטוח במאה אחוז? כל הנתונים, ההיסטוריה והתמונות יימחקו לתמיד.")) return;
+
+            try {
+                const response = await fetch('/api/account', {
+                    method: 'DELETE', headers: getAuthHeaders(),
+                    body: JSON.stringify({ password })
+                });
+                const data = await response.json();
+                if (response.ok) {
+                    alert("✅ החשבון נמחק לצמיתות.\nתודה שהשתמשת ב-DogOps!");
+                    performLogout(); 
+                } else {
+                    alert("❌ " + data.error);
+                    if (!window.currentUserAuthProvider || window.currentUserAuthProvider === 'local') {
+                        document.getElementById('settings-delete-step-2').classList.add('hidden');
+                        document.getElementById('settings-delete-step-1').classList.remove('hidden');
+                        document.getElementById('set-delete-pass').value = '';
+                    }
+                }
+            } catch (e) { alert("שגיאת תקשורת עם השרת."); }
+        }
+
+
+        async function validateRegEmail() {
+            const el = document.getElementById('reg-email');
+            const icon = document.getElementById('reg-email-icon');
+            const errMsg = document.getElementById('email-error-msg');
+            const val = el.value.trim();
+
+            isEmailValidForReg = false;
+
+            if(val.length === 0) { 
+                icon.innerText = ''; 
+                el.style.borderColor = 'rgba(255, 255, 255, 0.4)'; 
+                errMsg.style.display = 'none';
+                return; 
+            }
+
+            // 👇 בדיקת Regex מקצועית למבנה האימייל
+            const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+            if(!emailRegex.test(val)) {
+                icon.innerText = '❌'; 
+                el.style.borderColor = '#f43f5e';
+                errMsg.style.display = 'none'; // מוסתר כי השגיאה היא בפורמט, לא בכפילות
+                return;
+            }
+
+            icon.innerText = '⏳'; // מראה טעינה בזמן פנייה לשרת
+            clearTimeout(emailCheckTimeout);
+            // ... (מכאן הפונקציה ממשיכה אותו דבר עם ה-setTimeout)
+            
+            // מנגנון Debounce: מחכה חצי שניה אחרי סיום ההקלדה כדי לא להציף את השרת
+            emailCheckTimeout = setTimeout(async () => {
+                try {
+                    const res = await fetch('/api/check_email?email=' + encodeURIComponent(val));
+                    const data = await res.json();
+                    if(data.exists) {
+                        icon.innerText = '❌';
+                        el.style.borderColor = '#f43f5e';
+                        errMsg.style.display = 'block';
+                        isEmailValidForReg = false;
+                    } else {
+                        icon.innerText = '✅';
+                        el.style.borderColor = '#10b981';
+                        errMsg.style.display = 'none';
+                        isEmailValidForReg = true;
+                    }
+                } catch(e) {
+                    icon.innerText = '❓';
+                }
+            }, 500);
+        }
+
+        // --- הוספת מחוונים (וי/איקס) לחלון ההתחברות ---
+        function validateLoginFields() {
+            const emailEl = document.getElementById('login-email');
+            const emailIcon = document.getElementById('login-email-icon');
+            const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+            
+            if(emailEl.value.length === 0) { 
+                emailIcon.innerText = ''; 
+                emailEl.style.borderColor = 'rgba(255, 255, 255, 0.4)'; 
+            } else if(emailRegex.test(emailEl.value)) { 
+                emailIcon.innerText = '✅'; 
+                emailEl.style.borderColor = '#10b981'; 
+            } else { 
+                emailIcon.innerText = '❌'; 
+                emailEl.style.borderColor = '#f43f5e'; 
+            }
+
+            const passEl = document.getElementById('login-password');
+            // ... (בדיקת הסיסמה ממשיכה אותו דבר)
+            const passIcon = document.getElementById('login-pass-icon');
+            if(passEl.value.length === 0) { passIcon.innerText = ''; passEl.style.borderColor = 'rgba(255, 255, 255, 0.4)'; }
+            else if(passEl.value.length >= 6) { passIcon.innerText = '✅'; passEl.style.borderColor = '#10b981'; }
+            else { passIcon.innerText = ''; passEl.style.borderColor = 'rgba(255, 255, 255, 0.4)'; }
+        }
+
+        function validateName(inputId, iconId) {
+            const inputEl = document.getElementById(inputId);
+            const icon = document.getElementById(iconId);
+            const val = inputEl.value;
+            
+            if (val.length === 0) {
+                icon.innerText = '';
+                inputEl.style.borderColor = 'rgba(255, 255, 255, 0.4)';
+                return false;
+            }
+            
+            const nameRegex = /^[A-Za-zא-ת\s\'-]+$/;
+            if (nameRegex.test(val) && val.trim().length >= 2) {
+                icon.innerText = '✅';
+                inputEl.style.borderColor = '#10b981';
+                return true;
+            } else {
+                icon.innerText = '❌';
+                inputEl.style.borderColor = '#f43f5e';
+                return false;
+            }
+        }
+
+        function validatePassword() {
+            const password = document.getElementById('reg-password').value;
+            const icon = document.getElementById('pass-icon');
+            const inputEl = document.getElementById('reg-password');
+            
+            const reqs = {
+                'req-length': password.length >= 8,
+                'req-upper': /[A-Z]/.test(password),
+                'req-lower': /[a-z]/.test(password),
+                'req-num': /[0-9]/.test(password),
+                'req-spec': /[!@#$%^&*]/.test(password)
+            };
+            
+            let allValid = true;
+            for (let id in reqs) {
+                const el = document.getElementById(id);
+                if (reqs[id]) {
+                    el.classList.add('valid');
+                    el.innerText = el.innerText.replace('❌', '✅');
+                } else {
+                    el.classList.remove('valid');
+                    el.innerText = el.innerText.replace('✅', '❌');
+                    allValid = false;
+                }
+            }
+            
+            if (password.length === 0) {
+                icon.innerText = '';
+                inputEl.style.borderColor = 'rgba(255, 255, 255, 0.4)';
+            } else if (allValid) {
+                icon.innerText = '✅';
+                inputEl.style.borderColor = '#10b981';
+            } else {
+                icon.innerText = '❌';
+                inputEl.style.borderColor = '#f43f5e';
+            }
+            
+            validateConfirmPassword(); 
+        }
+
+        function validateConfirmPassword() {
+            const password = document.getElementById('reg-password').value;
+            const confirm = document.getElementById('reg-password-confirm').value;
+            const icon = document.getElementById('confirm-icon');
+            const inputEl = document.getElementById('reg-password-confirm');
+            
+            if (confirm.length === 0) {
+                icon.innerText = '';
+                inputEl.style.borderColor = 'rgba(255, 255, 255, 0.4)';
+            } else if (password === confirm) {
+                icon.innerText = '✅';
+                inputEl.style.borderColor = '#10b981';
+            } else {
+                icon.innerText = '❌';
+                inputEl.style.borderColor = '#f43f5e';
+            }
+        }
+
+        function performLogout() {
+            localStorage.removeItem('dogOpsToken');
+            window.location.reload();
+        }
+
+        // פונקציית עזר קריטית - מושכת את הטוקן לכל הבקשות הבאות
+        function getAuthHeaders() {
+            const token = localStorage.getItem('dogOpsToken');
+            return {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}`
+            };
+        } 
+
+        function switchView(viewName) {
+            currentView = viewName;
+            const container = document.getElementById('main-container');
+
+            if (viewName === 'dashboard') container.classList.remove('wide-mode');
+            else container.classList.add('wide-mode');
+
+            // עדכון המפות עם הטאב החדש
+            const sectionMap = { 'dashboard': 'input-section', 'weather': 'weather-section', 'mydog': 'mydog-section', 'history': 'history-section', 'vaccines': 'vaccine-section', 'summaries': 'summaries-section', 'ai': 'ai-section', 'settings': 'settings-section' };
+            const sections = ['input-section', 'weather-section', 'mydog-section', 'history-section', 'vaccine-section', 'summaries-section', 'settings-section', 'ai-section'];
+
+            sections.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) {
+                    el.style.display = (id === sectionMap[viewName]) ? 'flex' : 'none';
+                    if (id === 'input-section' && viewName === 'dashboard') el.style.display = 'block';
+                }
+            }); 
+
+            document.querySelectorAll('.nav-item').forEach(btn => btn.classList.remove('active'));
+            const activeTab = document.getElementById(`tab-${viewName}`);
+            if (activeTab) activeTab.classList.add('active');
+
+            // אם עברנו ללשונית מזג אוויר - נבקש הרשאת מיקום מהדפדפן ונמשוך נתונים
+            if (viewName === 'weather') {
+                getLiveLocationWeather();
+            }
+
+            if (viewName === 'history') fetchTodos();
+            if (viewName === 'vaccines') fetchVaccines();
+        }
+
+        // --- אימותים חדשים להגדרות ולשכחתי סיסמה ---
+        let forgotEmailCheckTimeout = null;
+
+        async function validateForgotEmail() {
+            const el = document.getElementById('forgot-email');
+            const icon = document.getElementById('forgot-email-icon');
+            const errMsg = document.getElementById('forgot-email-msg');
+            const val = el.value.trim();
+
+            if(val.length === 0) { icon.innerText = ''; el.style.borderColor = 'rgba(255, 255, 255, 0.4)'; errMsg.style.display = 'none'; return; }
+            const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+            if(!emailRegex.test(val)) { icon.innerText = '❌'; el.style.borderColor = '#f43f5e'; errMsg.style.display = 'none'; return; }
+
+            icon.innerText = '⏳';
+            clearTimeout(forgotEmailCheckTimeout);
+            forgotEmailCheckTimeout = setTimeout(async () => {
+                try {
+                    const res = await fetch('/api/check_email?email=' + encodeURIComponent(val));
+                    const data = await res.json();
+                    if(data.exists) { // הפוך מהרשמה: פה המייל חייב להיות קיים!
+                        icon.innerText = '✅'; el.style.borderColor = '#10b981'; errMsg.style.display = 'none';
+                    } else {
+                        icon.innerText = '❌'; el.style.borderColor = '#f43f5e'; errMsg.style.display = 'block';
+                    }
+                } catch(e) { icon.innerText = '❓'; }
+            }, 500);
+        }
+
+        let settingsEmailCheckTimeout = null;
+
+        function validateSettingsEmail() {
+            const el = document.getElementById('set-new-email');
+            const icon = document.getElementById('set-email-icon');
+            const val = el.value.trim();
+            const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+            
+            if(val.length === 0) { icon.innerText = ''; el.style.borderColor = 'rgba(255, 255, 255, 0.4)'; return; }
+            if(!emailRegex.test(val)) { icon.innerText = '❌'; el.style.borderColor = '#f43f5e'; return; }
+            
+            icon.innerText = '⏳';
+            clearTimeout(settingsEmailCheckTimeout);
+            settingsEmailCheckTimeout = setTimeout(async () => {
+                try {
+                    const res = await fetch('/api/check_email?email=' + encodeURIComponent(val));
+                    const data = await res.json();
+                    if(data.exists) { 
+                        icon.innerText = '❌'; el.style.borderColor = '#f43f5e'; // אדום: המייל תפוס!
+                    } else {
+                        icon.innerText = '✅'; el.style.borderColor = '#10b981'; // ירוק: המייל פנוי
+                    }
+                } catch(e) { icon.innerText = '❓'; }
+            }, 500);
+        }
+
+        function validateSettingsCurrentPassword() {
+            const el = document.getElementById('set-current-pass');
+            const icon = document.getElementById('set-current-pass-icon');
+            if(el.value.length === 0) { icon.innerText = ''; el.style.borderColor = 'rgba(255, 255, 255, 0.4)'; }
+            else if(el.value.length >= 8) { icon.innerText = '✅'; el.style.borderColor = '#10b981'; } 
+            else { icon.innerText = '❌'; el.style.borderColor = '#f43f5e'; }
+        }
+
+        function validateSettingsPassword() {
+            const password = document.getElementById('set-new-pass').value;
+            const icon = document.getElementById('set-pass-icon');
+            const inputEl = document.getElementById('set-new-pass');
+            
+            const reqs = { 'set-req-length': password.length >= 8, 'set-req-upper': /[A-Z]/.test(password), 'set-req-lower': /[a-z]/.test(password), 'set-req-num': /[0-9]/.test(password), 'set-req-spec': /[!@#$%^&*]/.test(password) };
+            
+            let allValid = true;
+            for (let id in reqs) {
+                const el = document.getElementById(id);
+                if (reqs[id]) { el.classList.add('valid'); el.innerText = el.innerText.replace('❌', '✅'); } 
+                else { el.classList.remove('valid'); el.innerText = el.innerText.replace('✅', '❌'); allValid = false; }
+            }
+            
+            if (password.length === 0) { icon.innerText = ''; inputEl.style.borderColor = 'rgba(255, 255, 255, 0.4)'; } 
+            else if (allValid) { icon.innerText = '✅'; inputEl.style.borderColor = '#10b981'; } 
+            else { icon.innerText = '❌'; inputEl.style.borderColor = '#f43f5e'; }
+        }
+
+        // --- ניהול מחיקת חשבון שלב אחר שלב ---
+        function toggleSettingsDelete() {
+            document.getElementById('btn-show-settings-delete').classList.toggle('hidden');
+            if (window.currentUserAuthProvider && window.currentUserAuthProvider !== 'local') {
+                // Skip password check for SSO users
+                document.getElementById('settings-delete-step-2').classList.remove('hidden');
+            } else {
+                document.getElementById('settings-delete-step-1').classList.toggle('hidden');
+                document.getElementById('settings-delete-step-2').classList.add('hidden');
+                document.getElementById('set-delete-pass').value = '';
+            }
+        }
+
+        function verifySettingsDelete() {
+            const pass = document.getElementById('set-delete-pass').value;
+            if(!pass) return alert("חובה להזין סיסמה.");
+            document.getElementById('settings-delete-step-1').classList.add('hidden');
+            document.getElementById('settings-delete-step-2').classList.remove('hidden');
+        }
+
+        function setFilter(filterValue) {
+            currentFilter = filterValue;
+            document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+            if (filterValue === 'all') document.getElementById('filter-all').classList.add('active');
+            if (filterValue === 'good') document.getElementById('filter-good').classList.add('active');
+            if (filterValue === 'oops') document.getElementById('filter-oops').classList.add('active');
+            fetchTodos();
+        }
+
+        // ==========================================
+        // לוגיקת AI (חיבור אמיתי לפייתון)
+        // ==========================================
+        function handleAiKeyPress(event) {
+            if (event.key === 'Enter') handleAiSubmit();
+        }
+
+        function handleAiSubmit() {
+            const input = document.getElementById('ai-input');
+            const text = input.value.trim();
+            if (text) {
+                submitAiMessage(text);
+                input.value = '';
+            }
+        }
+
+        async function submitAiMessage(text) {
+            const chatContainer = document.getElementById('ai-chat-container');
+            const typingIndicator = document.getElementById('ai-typing-indicator');
+            
+            // הוספת הודעת המשתמש
+            const userMsg = document.createElement('div');
+            userMsg.className = 'ai-message user';
+            userMsg.innerText = text;
+            chatContainer.appendChild(userMsg);
+            
+            // גלילה למטה
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+            
+            // הצגת "מקליד..."
+            typingIndicator.style.display = 'block';
+            
+            try {
+                const response = await fetch('/api/chat', {
+                    method: 'POST',
+                    headers: getAuthHeaders(),
+                    body: JSON.stringify({ message: text })
+                });
+                
+                const data = await response.json();
+                
+                // הסתרת אנימציית ההקלדה
+                typingIndicator.style.display = 'none';
+                
+                // יצירת הודעת התשובה
+                const botMsg = document.createElement('div');
+                botMsg.className = 'ai-message bot';
+                
+                if (response.ok) {
+                    botMsg.innerText = data.response;
+                } else {
+                    botMsg.innerHTML = "🤖 שגיאה מהשרת:<br>" + (data.response || data.error);
+                }
+                
+                chatContainer.appendChild(botMsg);
+                chatContainer.scrollTop = chatContainer.scrollHeight;
+                
+            } catch (error) {
+                typingIndicator.style.display = 'none';
+                const errorMsg = document.createElement('div');
+                errorMsg.className = 'ai-message bot';
+                errorMsg.innerText = "🤖 אופס... לא הצלחתי ליצור קשר עם השרת.";
+                chatContainer.appendChild(errorMsg);
+                chatContainer.scrollTop = chatContainer.scrollHeight;
+            }
+        }
+
+        // ==========================================
+        // לוגיקת החיסונים
+        // ==========================================
+        // משיכת רשימת החיסונים מהשרת
+        async function fetchVaccines() {
+            try {
+                const response = await fetch(VACCINES_API_URL, { headers: getAuthHeaders() });
+                if (!response.ok) throw new Error('API failed');
+                const vaccines = await response.json();
+                renderVaccines(vaccines);
+            } catch (error) {
+                console.error("Error fetching vaccines:", error);
+            }
+        }
+        
+        function toggleVaccineForm() {
+            const form = document.getElementById('vaccine-form');
+            form.classList.toggle('active');
+            if(form.classList.contains('active')) {
+                document.getElementById('vac-given-date').value = new Date().toISOString().split('T')[0];
+            }
+        }
+
+        function handleVaccineTypeChange() {
+            const select = document.getElementById('vac-type');
+            const otherInput = document.getElementById('vac-type-other');
+            if (select.value === 'other') {
+                otherInput.classList.remove('hidden');
+            } else {
+                otherInput.classList.add('hidden');
+                otherInput.value = '';
+            }
+        }
+
+       async function addVaccine() {
+            // שמנו let במקום const כדי שנוכל לשנות את הערך
+            let type = document.getElementById('vac-type').value;
+
+            // --- התוספת שלנו עבור בחירת "אחר" ---
+            if (type === 'other') {
+                type = document.getElementById('vac-type-other').value.trim();
+                if (!type) {
+                    alert("חובה להקליד את סוג הטיפול!");
+                    return;
+                }
+            }
+            // ------------------------------------
+
+            const givenDate = document.getElementById('vac-given-date').value;
+            const expiryDate = document.getElementById('vac-expiry-date').value;
+
+            if (!givenDate) {
+                alert("חובה להזין תאריך ביצוע!");
+                return;
+            }
+
+            const payload = { type: type, given_date: givenDate, expiry_date: expiryDate || null };
+
+            try {
+                const response = await fetch(VACCINES_API_URL, {
+                    method: 'POST',
+                    headers: getAuthHeaders(),
+                    body: JSON.stringify(payload)
+                });
+                
+                if (response.ok) {
+                    toggleVaccineForm(); 
+                    document.getElementById('vac-expiry-date').value = ""; 
+                    fetchVaccines(); 
+                }
+            } catch (error) {
+                console.error("Failed to save vaccine", error);
+            }
+        } 
+
+        async function deleteVaccine(id) {
+            if(!confirm("למחוק תיעוד זה?")) return;
+            try {
+                await fetch(`${VACCINES_API_URL}/${id}`, { method: 'DELETE', headers: getAuthHeaders() });
+                fetchVaccines();
+            } catch (e) { console.error(e); }
+        }
+
+        function getStatusBadgeHtml(expiryDateStr) {
+            if (!expiryDateStr) return '';
+            
+            const today = new Date();
+            today.setHours(0,0,0,0);
+            
+            const expDate = new Date(expiryDateStr);
+            expDate.setHours(0,0,0,0);
+            
+            const diffTime = expDate - today;
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+            if (diffDays < 0) return `<span class="status-badge status-expired">❌ פג תוקף! סכנה!</span>`;
+            else if (diffDays <= 30) return `<span class="status-badge status-warning">⚠️ לפקוח עין: נותרו ${diffDays} ימים</span>`;
+            else return `<span class="status-badge status-valid">✅ בתוקף</span>`;
+        }
+
+        function renderVaccines(vaccines) {
+            const container = document.getElementById('vaccine-list-container');
+            container.innerHTML = '';
+            vaccines.sort((a, b) => new Date(b.given_date) - new Date(a.given_date));
+
+            vaccines.forEach(vac => {
+                const givenStr = new Date(vac.given_date).toLocaleDateString('he-IL');
+                const expiryStr = vac.expiry_date ? new Date(vac.expiry_date).toLocaleDateString('he-IL') : 'לא צוין';
+                const statusBadge = getStatusBadgeHtml(vac.expiry_date);
+
+                const div = document.createElement('div');
+                div.className = 'vaccine-card';
+                div.innerHTML = `
+                    <div class="vaccine-info">
+                        <span class="vaccine-type">${vac.type}</span>
+                        <span class="vaccine-dates">📅 ניתן ב: ${givenStr} | ⏳ תוקף עד: ${expiryStr}</span>
+                        <div>${statusBadge}</div>
+                    </div>
+                    <div class="actions-wrapper">
+                        <button class="delete-btn" onclick="deleteVaccine(${vac.id})">מחק</button>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        // ==========================================
+        // לוגיקת הדיווח וההיסטוריה
+        // ==========================================
+        async function fetchTodos() {
+            try {
+                const response = await fetch(API_URL, { headers: getAuthHeaders() });
+                if (!response.ok) throw new Error('API failed');
+                const todos = await response.json();
+                renderTodos(todos);
+            } catch (error) {
+                console.log("Using local offline mode (no DB connected).");
+            }
+        }
+
+        function fetchGPS() {
+            const btn = document.getElementById('gps-btn');
+            btn.innerText = '⏳ מתביית...';
+            
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    (position) => {
+                        const lat = position.coords.latitude;
+                        const lon = position.coords.longitude;
+                        currentGpsLink = `https://www.google.com/maps?q=${lat},${lon}`;
+                        btn.innerText = '✅ נשמר!';
+                        btn.classList.add('success');
+                    },
+                    (error) => {
+                        console.error("GPS Error: ", error);
+                        btn.innerText = '❌ נכשל';
+                        alert('לא הצלחנו למשוך מיקום.');
+                    }
+                );
+            }
+        }
+
+async function addDogEvent(type) {
+            if (type === 'good' && clickerSound) {
+                clickerSound.currentTime = 0;
+                clickerSound.play().catch(e=>{});
+            }
+            // else if (type === 'oops' && oopsSound) {
+            //     oopsSound.currentTime = 0;
+            //     oopsSound.play().catch(e=>{});
+            // }
+
+            const input = document.getElementById('todo-input');
+            const text = input.value.trim();
+            if (text === "") return;
+
+            const fullTitle = (type === 'good' ? '🟢 ' : '🔴 ') + text;
+            const priorityVal = (type === 'oops') ? document.getElementById('todo-priority').value : null;
+            const dueDateVal = (type === 'oops') ? document.getElementById('todo-duedate').value : null;
+            const locationVal = document.getElementById('todo-location').value.trim() || null;
+
+            const payload = { 
+                title: fullTitle, 
+                priority: priorityVal, 
+                due_date: dueDateVal, 
+                location: locationVal,
+                gps_link: currentGpsLink
+            };
+
+            const resetGpsUI = () => {
+                currentGpsLink = null;
+                const btn = document.getElementById('gps-btn');
+                btn.innerText = '🛰️ צרף מיקום';
+                btn.classList.remove('success');
+            };
+
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: getAuthHeaders(),
+                    body: JSON.stringify(payload)
+                });
+                if (!response.ok) throw new Error('API failed');
+                
+                input.value = "";
+                document.getElementById('todo-location').value = "";
+                resetGpsUI();
+                
+                // התראה קטנה ונעימה שהדיווח עבד!
+                alert("הדיווח נשמר בהצלחה בהיסטוריה!"); 
+                
+            } catch (error) {
+                console.error("Error adding event", error);
+            }
+        }
+
+        function renderTodos(todos) {
+            const container = document.getElementById('todo-list-container');
+            container.innerHTML = '';
+
+            let filteredTodos = todos;
+            if (currentFilter === 'good') filteredTodos = todos.filter(t => !t.title.startsWith('🔴'));
+            else if (currentFilter === 'oops') filteredTodos = todos.filter(t => t.title.startsWith('🔴'));
+
+            filteredTodos.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+
+            let currentDay = '';
+            let currentUl = null;
+
+            filteredTodos.forEach(todo => {
+                const dateObj = new Date(todo.created_at);
+                const dateStr = dateObj.toLocaleDateString('he-IL');
+                const timeStr = dateObj.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' });
+
+                if (dateStr !== currentDay) {
+                    currentDay = dateStr;
+                    const dayHeader = document.createElement('div');
+                    dayHeader.classList.add('day-header');
+                    const todayStr = new Date().toLocaleDateString('he-IL');
+                    dayHeader.innerText = dateStr === todayStr ? 'היום - ' + dateStr : dateStr;
+                    container.appendChild(dayHeader);
+                    currentUl = document.createElement('ul');
+                    container.appendChild(currentUl);
+                }
+
+                const li = document.createElement('li');
+                const isOops = todo.title.startsWith('🔴');
+                li.classList.add(isOops ? 'status-oops' : 'status-good');
+                
+                let metaHtml = `<div class="meta-wrapper">`;
+                if (todo.location) metaHtml += `<span class="badge-location">📍 ${todo.location}</span>`;
+                if (todo.gps_link) metaHtml += `<a href="${todo.gps_link}" target="_blank" class="badge-map">🗺️ נווט במפה</a>`;
+                if (isOops) {
+                    if (todo.priority) metaHtml += `<span class="badge-priority">🔥 ${todo.priority}</span>`;
+                    if (todo.due_date) metaHtml += `<span class="badge-date">📅 יעד: ${new Date(todo.due_date).toLocaleDateString('he-IL')}</span>`;
+                }
+                metaHtml += `</div>`;
+
+                li.innerHTML = `
+                    <div class="todo-content-wrapper">
+                        <span>${todo.title}</span>
+                        <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+                            <span class="time-stamp">${timeStr}</span>
+                            ${metaHtml}
+                        </div>
+                    </div>
+                `;
+                if (currentUl) currentUl.appendChild(li);
+            });
+        }
+
+        const tomorrow = new Date();
+        tomorrow.setDate(tomorrow.getDate() + 1);
+        document.getElementById('todo-duedate').value = tomorrow.toISOString().split('T')[0];
+
+        // ==========================================
+        // לוגיקת "הכלב שלי" (חיבור ל-DB והעלאה ל-S3)
+        // ==========================================
+        
+        async function handleImageUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            // תצוגה מקומית מיידית
+            const imgElement = document.getElementById('dog-profile-pic');
+            imgElement.src = URL.createObjectURL(file);
+            imgElement.style.display = 'block';
+            document.getElementById('dog-pic-placeholder').style.display = 'none';
+
+            // העלאה לשרת (ול-S3)
+            const formData = new FormData();
+            formData.append('image', file);
+
+            const token = localStorage.getItem('dogOpsToken');
+            try {
+                const response = await fetch('/api/profile/image', {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}` }, // ללא Content-Type כדי שהדפדפן יגדיר Boundary
+                    body: formData
+                });
+                
+                const data = await response.json();
+                if (response.ok) {
+                    alert("התמונה הועלתה ונשמרה ב-S3 בהצלחה! 🐶");
+                    imgElement.src = data.image_url; // עדכון ללינק האמיתי מ-AWS
+                } else {
+                    alert("שגיאה בהעלאת התמונה: " + data.error);
+                }
+            } catch (e) {
+                console.error("Upload error:", e);
+                alert("אירעה שגיאה בהעלאת התמונה.");
+            }
+        }
+        
+        function calculateDogAge() {
+            const dobString = document.getElementById('dog-dob').value;
+            const ageInput = document.getElementById('dog-age');
+            if (!dobString) { ageInput.value = ''; return; }
+            
+            const birthDate = new Date(dobString);
+            const today = new Date();
+            let totalMonths = (today.getFullYear() - birthDate.getFullYear()) * 12 + (today.getMonth() - birthDate.getMonth());
+            if (today.getDate() < birthDate.getDate()) totalMonths--;
+            
+            if (totalMonths < 0) { ageInput.value = 'טרם נולד 🐾'; return; }
+            
+            const years = Math.floor(totalMonths / 12);
+            const months = totalMonths % 12;
+            let ageText = '';
+            if (years > 0) ageText += `${years} שנים`;
+            if (years > 0 && months > 0) ageText += ` ו-`;
+            if (months > 0) ageText += `${months} חודשים`;
+            if (years === 0 && months === 0) ageText = 'גור קטנטן!';
+            ageInput.value = ageText;
+        }
+
+        function setProfileState(isEditing) {
+            const inputs = ['dog-name', 'dog-breed', 'dog-city', 'dog-dob', 'dog-gender', 'dog-status', 'dog-weight', 'dog-chip', 'dog-allergies'];
+            inputs.forEach(id => document.getElementById(id).disabled = !isEditing);
+            
+            if (isEditing) {
+                document.getElementById('profile-pic-wrapper').classList.remove('disabled');
+                document.getElementById('btn-save-profile').classList.remove('hidden');
+                document.getElementById('btn-edit-profile').classList.add('hidden');
+            } else {
+                document.getElementById('profile-pic-wrapper').classList.add('disabled');
+                document.getElementById('btn-save-profile').classList.add('hidden');
+                document.getElementById('btn-edit-profile').classList.remove('hidden');
+            }
+        }
+
+        function enableProfileEdit() { setProfileState(true); }
+
+        async function saveDogProfile() {
+            const profileData = {
+                name: document.getElementById('dog-name').value,
+                breed: document.getElementById('dog-breed').value,
+                city: document.getElementById('dog-city').value,
+                dob: document.getElementById('dog-dob').value,
+                gender: document.getElementById('dog-gender').value,
+                status: document.getElementById('dog-status').value,
+                weight: document.getElementById('dog-weight').value,
+                chip: document.getElementById('dog-chip').value,
+                allergies: document.getElementById('dog-allergies').value
+            };
+
+            try {
+                const response = await fetch('/api/profile', {
+                    method: 'PUT',
+                    headers: getAuthHeaders(),
+                    body: JSON.stringify(profileData)
+                });
+                
+                if (response.ok) {
+                    setProfileState(false);
+                    alert("פרטי הכלב נשמרו בהצלחה בשרת!");
+                }
+            } catch (e) {
+                alert("שגיאה בשמירת הפרופיל.");
+            }
+        }
+
+        function handleProfilePicClick() {
+            const isEditing = !document.getElementById('dog-name').disabled;
+            const imgElement = document.getElementById('dog-profile-pic');
+
+            if (isEditing) {
+                // במצב עריכה - פותח בחירת קובץ
+                document.getElementById('dog-pic-input').click();
+            } else if (imgElement.src && imgElement.style.display !== 'none') {
+                // במצב צפייה - פותח את התמונה להגדלה
+                const lightbox = document.getElementById('image-lightbox');
+                document.getElementById('lightbox-img').src = imgElement.src;
+                lightbox.style.display = 'flex';
+            }
+        }
+
+        function closeLightbox() {
+            document.getElementById('image-lightbox').style.display = 'none';
+        }
+
+        async function loadDogProfile() {
+    try {
+        const response = await fetch('/api/profile', { 
+            headers: getAuthHeaders(),
+            cache: 'no-store' 
+        });
+        if (response.ok) {
+            const profile = await response.json();
+            console.log("Profile Data:", profile); // 👈 תוסיף את זה
+            
+            window.currentUserAuthProvider = profile.auth_provider || 'local';
+        
+        // --- הדלקת כיתוב הברכה הדינאמי ---
+            if (profile.owner_first_name && profile.name && profile.name !== "כלב חדש") {
+                const hour = new Date().getHours();
+                let timeGreeting = "ערב טוב";
+                if (hour >= 6 && hour < 12) timeGreeting = "בוקר טוב";
+                else if (hour >= 12 && hour < 18) timeGreeting = "צהריים טובים";
+
+                const greetingEl = document.getElementById('welcome-greeting');
+                greetingEl.innerText = `היי ${profile.owner_first_name} ו${profile.name}, ${timeGreeting} ואילוף מוצלח   🐾`;
+                greetingEl.style.display = 'block';
+            } else {
+                showSsoProfileModal(profile);
+            }
+            
+            // קודם כל ולפני הכל: אם יש תמונה מהשרת, תציג אותה!
+            if (profile.image_url) {
+                const imgElement = document.getElementById('dog-profile-pic');
+                imgElement.src = profile.image_url;
+                imgElement.style.display = 'block';
+                document.getElementById('dog-pic-placeholder').style.display = 'none';
+            }
+
+            // עכשיו נבדוק אם יש שאר פרטים לפרופיל
+            if (Object.keys(profile).length > 0) {
+                document.getElementById('dog-name').value = profile.name || '';
+                document.getElementById('dog-breed').value = profile.breed || '';
+                document.getElementById('dog-city').value = profile.city || '';
+                document.getElementById('dog-dob').value = profile.dob || '';
+                calculateDogAge();
+                document.getElementById('dog-gender').value = profile.gender || 'זכר';
+                document.getElementById('dog-status').value = profile.status || 'מסורס';
+                document.getElementById('dog-weight').value = profile.weight || '';
+                document.getElementById('dog-chip').value = profile.chip || '';
+                document.getElementById('dog-allergies').value = profile.allergies || '';
+
+                // אם יש שם, נניח שהפרופיל מלא וננעל אותו לצפייה
+                if (profile.name) {
+                    setProfileState(false);
+                    return;
+                }
+            }
+        }
+    } catch (e) { console.error("Error loading profile", e); }
+    
+    // אם אין פרופיל, נפתח את השדות לעריכה
+    setProfileState(true);
+}
+
+        // ==========================================
+        // לוגיקת דיווחים מהירים (Quick Events)
+        // ==========================================
+        
+        const DEFAULT_QUICK_EVENTS = [
+            { text: "💩 עשה צרכים בחוץ", type: "good" },
+            { text: "✨ הגיב יפה לפקודה 'אלי'", type: "good" },
+            { text: "🐕 משך חזק ברצועה", type: "oops" },
+            { text: "🗣️ נבח על כלב אחר", type: "oops" }
+        ];
+
+        function initQuickEvents() {
+            let events = JSON.parse(localStorage.getItem('dogOpsQuickEvents'));
+            
+            // תאימות לאחור: המרת נתונים ישנים מהגרסה הקודמת (מערך טקסט) למערך אובייקטים
+            if (events && events.length > 0 && typeof events[0] === 'string') {
+                events = events.map(text => {
+                    let type = 'good'; 
+                    // ניחוש חכם לסוג האירוע לפי הטקסט הישן
+                    if (text.includes('משך') || text.includes('נבח') || text.includes('אופס') || text.includes('תקף')) type = 'oops';
+                    return { text: text, type: type };
+                });
+                localStorage.setItem('dogOpsQuickEvents', JSON.stringify(events));
+            }
+
+            // טעינה ראשונית
+            if (!events || events.length === 0) {
+                localStorage.setItem('dogOpsQuickEvents', JSON.stringify(DEFAULT_QUICK_EVENTS));
+            }
+            renderQuickEventsDropdown();
+        }
+
+        function renderQuickEventsDropdown() {
+            const select = document.getElementById('quick-events-select');
+            select.innerHTML = '<option value="" disabled selected>⚡ דיווח מהיר (בחר מהרשימה...)</option>';
+            
+            let events = JSON.parse(localStorage.getItem('dogOpsQuickEvents') || '[]');
+            
+            // מפריד לכלב טוב
+            const hasGood = events.some(ev => ev.type === 'good');
+            if (hasGood) {
+                const divGood = document.createElement('option');
+                divGood.disabled = true;
+                divGood.text = "▬▬▬ 🟢 כלב טוב ▬▬▬";
+                select.appendChild(divGood);
+                
+                events.forEach((ev, index) => {
+                    if (ev.type === 'good') {
+                        const opt = document.createElement('option');
+                        opt.value = index; 
+                        opt.text = ev.text;
+                        select.appendChild(opt);
+                    }
+                });
+            }
+
+            // מפריד לאופס
+            const hasOops = events.some(ev => ev.type === 'oops');
+            if (hasOops) {
+                const divOops = document.createElement('option');
+                divOops.disabled = true;
+                divOops.text = "▬▬▬ 🔴 אופס ▬▬▬";
+                select.appendChild(divOops);
+                
+                events.forEach((ev, index) => {
+                    if (ev.type === 'oops') {
+                        const opt = document.createElement('option');
+                        opt.value = index; 
+                        opt.text = ev.text;
+                        select.appendChild(opt);
+                    }
+                });
+            }
+
+            // מפריד לפעולות מערכת
+            const divActions = document.createElement('option');
+            divActions.disabled = true;
+            divActions.text = "▬▬▬ 🛠️ פעולות ▬▬▬";
+            select.appendChild(divActions);
+
+            const addOpt = document.createElement('option');
+            addOpt.value = "add_new";
+            addOpt.text = "➕ הוסף אירוע מהיר לרשימה...";
+            select.appendChild(addOpt);
+
+            const manageOpt = document.createElement('option');
+            manageOpt.value = "manage";
+            manageOpt.text = "⚙️ נהל רשימה (ערוך/מחק)...";
+            select.appendChild(manageOpt);
+        }
+
+        function handleQuickEventSelect() {
+            const select = document.getElementById('quick-events-select');
+            const value = select.value;
+            const mainInput = document.getElementById('todo-input');
+
+            document.getElementById('quick-event-inline-add').classList.add('hidden');
+            document.getElementById('quick-event-manage-ui').classList.add('hidden');
+
+            if (value === 'add_new') {
+                document.getElementById('quick-event-inline-add').classList.remove('hidden');
+                document.getElementById('new-quick-event-input').focus();
+                select.selectedIndex = 0;
+            } else if (value === 'manage') {
+                renderManageEvents();
+                document.getElementById('quick-event-manage-ui').classList.remove('hidden');
+                select.selectedIndex = 0;
+            } else if (value !== "") {
+                let events = JSON.parse(localStorage.getItem('dogOpsQuickEvents') || '[]');
+                mainInput.value = events[value].text; 
+                select.selectedIndex = 0;
+            }
+        }
+
+        function saveInlineQuickEvent() {
+            const input = document.getElementById('new-quick-event-input');
+            const typeSelect = document.getElementById('new-quick-event-type');
+            const text = input.value.trim();
+            if (text) {
+                let events = JSON.parse(localStorage.getItem('dogOpsQuickEvents') || '[]');
+                events.push({ text: "⭐ " + text, type: typeSelect.value });
+                localStorage.setItem('dogOpsQuickEvents', JSON.stringify(events));
+                renderQuickEventsDropdown();
+                document.getElementById('todo-input').value = "⭐ " + text;
+                input.value = "";
+                document.getElementById('quick-event-inline-add').classList.add('hidden');
+            }
+        }
+
+        function cancelInlineQuickEvent() {
+            document.getElementById('new-quick-event-input').value = "";
+            document.getElementById('quick-event-inline-add').classList.add('hidden');
+        }
+
+        function renderManageEvents() {
+            const container = document.getElementById('manage-events-list');
+            container.innerHTML = '';
+            let events = JSON.parse(localStorage.getItem('dogOpsQuickEvents') || '[]');
+            
+            events.forEach((ev, index) => {
+                const row = document.createElement('div');
+                row.className = 'manage-event-row';
+                const safeText = ev.text.replace(/"/g, '&quot;');
+                
+                row.innerHTML = `
+                    <select id="manage-type-${index}" class="quick-type-select">
+                        <option value="good" ${ev.type === 'good' ? 'selected' : ''}>🟢</option>
+                        <option value="oops" ${ev.type === 'oops' ? 'selected' : ''}>🔴</option>
+                    </select>
+                    <input type="text" id="manage-input-${index}" value="${safeText}">
+                    <button class="save-btn" onclick="saveEditQuickEvent(${index})" title="שמור שינוי">💾</button>
+                    <button class="delete-btn" onclick="deleteQuickEvent(${index})" title="מחק">🗑️</button>
+                `;
+                container.appendChild(row);
+            });
+        }
+
+        function saveEditQuickEvent(index) {
+            const newVal = document.getElementById(`manage-input-${index}`).value.trim();
+            const newType = document.getElementById(`manage-type-${index}`).value;
+            if (newVal) {
+                let events = JSON.parse(localStorage.getItem('dogOpsQuickEvents') || '[]');
+                events[index] = { text: newVal, type: newType };
+                localStorage.setItem('dogOpsQuickEvents', JSON.stringify(events));
+                renderQuickEventsDropdown();
+                renderManageEvents(); 
+            }
+        }
+
+        function deleteQuickEvent(index) {
+            if(confirm("למחוק דיווח זה מהרשימה?")) {
+                let events = JSON.parse(localStorage.getItem('dogOpsQuickEvents') || '[]');
+                events.splice(index, 1);
+                localStorage.setItem('dogOpsQuickEvents', JSON.stringify(events));
+                renderQuickEventsDropdown();
+                renderManageEvents();
+            }
+        }
+
+        function closeManageEvents() {
+            document.getElementById('quick-event-manage-ui').classList.add('hidden');
+        }
+
+        // ==========================================
+        // לוגיקת שאלות AI מהירות (AI Quick Prompts)
+        // ==========================================
+        
+        const DEFAULT_AI_PROMPTS = [
+            "📊 אנא נתח את הדיווחים האחרונים בהיסטוריה ותן לי המלצות להמשך.",
+            "🏠 איך ללמד את הכלב להישאר 'למקום'?",
+            "🐕 הכלב מושך ברצועה בטיולים, מה עושים?",
+            "🦴 אילו צ'ופרים הכי מומלצים לאילוף?"
+        ];
+
+        function initAiQuickPrompts() {
+            let prompts = JSON.parse(localStorage.getItem('dogOpsAiPrompts'));
+            if (!prompts || prompts.length === 0) {
+                localStorage.setItem('dogOpsAiPrompts', JSON.stringify(DEFAULT_AI_PROMPTS));
+            }
+            renderAiQuickPromptsDropdown();
+        }
+
+        function renderAiQuickPromptsDropdown() {
+            const select = document.getElementById('ai-quick-prompts-select');
+            select.innerHTML = '<option value="" disabled selected>⚡ שאלה מהירה למאלף (בחר מהרשימה...)</option>';
+            
+            let prompts = JSON.parse(localStorage.getItem('dogOpsAiPrompts') || '[]');
+            
+            prompts.forEach((text, index) => {
+                const opt = document.createElement('option');
+                opt.value = index; 
+                opt.text = text;
+                select.appendChild(opt);
+            });
+
+            const divActions = document.createElement('option');
+            divActions.disabled = true;
+            divActions.text = "▬▬▬ 🛠️ פעולות ▬▬▬";
+            select.appendChild(divActions);
+
+            const addOpt = document.createElement('option');
+            addOpt.value = "add_new";
+            addOpt.text = "➕ הוסף שאלה מהירה לרשימה...";
+            select.appendChild(addOpt);
+
+            const manageOpt = document.createElement('option');
+            manageOpt.value = "manage";
+            manageOpt.text = "⚙️ נהל שאלות (ערוך/מחק)...";
+            select.appendChild(manageOpt);
+        }
+
+        function handleAiQuickPromptSelect() {
+            const select = document.getElementById('ai-quick-prompts-select');
+            const value = select.value;
+
+            document.getElementById('ai-quick-prompt-inline-add').classList.add('hidden');
+            document.getElementById('ai-quick-prompt-manage-ui').classList.add('hidden');
+
+            if (value === 'add_new') {
+                document.getElementById('ai-quick-prompt-inline-add').classList.remove('hidden');
+                document.getElementById('new-ai-quick-prompt-input').focus();
+                select.selectedIndex = 0;
+            } else if (value === 'manage') {
+                renderManageAiPrompts();
+                document.getElementById('ai-quick-prompt-manage-ui').classList.remove('hidden');
+                select.selectedIndex = 0;
+            } else if (value !== "") {
+                // שולף את הטקסט, שולח אוטומטית לצ'אט, ומאפס את התפריט!
+                let prompts = JSON.parse(localStorage.getItem('dogOpsAiPrompts') || '[]');
+                submitAiMessage(prompts[value]); 
+                select.selectedIndex = 0; 
+            }
+        }
+
+        function saveInlineAiQuickPrompt() {
+            const input = document.getElementById('new-ai-quick-prompt-input');
+            const text = input.value.trim();
+            if (text) {
+                let prompts = JSON.parse(localStorage.getItem('dogOpsAiPrompts') || '[]');
+                prompts.push("💡 " + text);
+                localStorage.setItem('dogOpsAiPrompts', JSON.stringify(prompts));
+                renderAiQuickPromptsDropdown();
+                input.value = "";
+                document.getElementById('ai-quick-prompt-inline-add').classList.add('hidden');
+            }
+        }
+
+        function cancelInlineAiQuickPrompt() {
+            document.getElementById('new-ai-quick-prompt-input').value = "";
+            document.getElementById('ai-quick-prompt-inline-add').classList.add('hidden');
+        }
+
+        function renderManageAiPrompts() {
+            const container = document.getElementById('manage-ai-prompts-list');
+            container.innerHTML = '';
+            let prompts = JSON.parse(localStorage.getItem('dogOpsAiPrompts') || '[]');
+            
+            prompts.forEach((text, index) => {
+                const row = document.createElement('div');
+                row.className = 'manage-event-row';
+                // מחליף מירכאות כפולות כדי שלא ישברו את התצוגה בעריכה
+                const safeText = text.replace(/"/g, '&quot;'); 
+                
+                row.innerHTML = `
+                    <input type="text" id="manage-ai-input-${index}" value="${safeText}">
+                    <button class="save-btn" onclick="saveEditAiQuickPrompt(${index})" title="שמור שינוי">💾</button>
+                    <button class="delete-btn" onclick="deleteAiQuickPrompt(${index})" title="מחק">🗑️</button>
+                `;
+                container.appendChild(row);
+            });
+        }
+
+        function saveEditAiQuickPrompt(index) {
+            const newVal = document.getElementById(`manage-ai-input-${index}`).value.trim();
+            if (newVal) {
+                let prompts = JSON.parse(localStorage.getItem('dogOpsAiPrompts') || '[]');
+                prompts[index] = newVal;
+                localStorage.setItem('dogOpsAiPrompts', JSON.stringify(prompts));
+                renderAiQuickPromptsDropdown();
+                renderManageAiPrompts(); 
+            }
+        }
+
+        function deleteAiQuickPrompt(index) {
+            if(confirm("למחוק שאלה זו מהרשימה?")) {
+                let prompts = JSON.parse(localStorage.getItem('dogOpsAiPrompts') || '[]');
+                prompts.splice(index, 1);
+                localStorage.setItem('dogOpsAiPrompts', JSON.stringify(prompts));
+                renderAiQuickPromptsDropdown();
+                renderManageAiPrompts();
+            }
+        }
+
+        function closeManageAiPrompts() {
+            document.getElementById('ai-quick-prompt-manage-ui').classList.add('hidden');
+        }
+
+        // ==========================================
+        // לוגיקת סיכומים יומיים חכמים
+        // ==========================================
+        
+        async function initSummariesView() {
+            await fetchTodos(); // מוודא שיש לנו את ההיסטוריה העדכנית
+            await loadAndRenderSummaries();
+            autoGenerateMissingSummaries();
+        }
+
+        async function loadAndRenderSummaries() {
+            try {
+                const response = await fetch('/api/summaries', { headers: getAuthHeaders() });
+                const summaries = await response.json();
+                renderSummariesList(summaries);
+                return summaries;
+            } catch (e) { console.error("Error loading summaries", e); return []; }
+        }
+
+        function renderSummariesList(summaries) {
+            const container = document.getElementById('summaries-list-container');
+            container.innerHTML = '';
+            
+            // מיון מהחדש לישן
+            summaries.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+            if (summaries.length === 0) {
+                container.innerHTML = '<div style="text-align:center; color:#94a3b8; margin-top:20px;">טרם הופקו סיכומים יומיים.</div>';
+                return;
+            }
+
+            summaries.forEach(sum => {
+                const badgeClass = sum.is_auto ? 'auto' : 'manual';
+                const badgeText = sum.is_auto ? '🤖 הופק אוטומטית' : '👤 הופק ידנית';
+                const dateIL = new Date(sum.date).toLocaleDateString('he-IL');
+
+                const div = document.createElement('div');
+                div.className = 'summary-card';
+                div.innerHTML = `
+                    <div class="summary-header">
+                        <span class="summary-date">📅 ${dateIL}</span>
+                        <span class="summary-badge ${badgeClass}">${badgeText}</span>
+                    </div>
+                    <div class="summary-content">${sum.text}</div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        async function generateSummaryForDate(dateString, isAuto) {
+            // שולף דיווחים מה-API (אפשר גם לקחת מהמשתנה המקומי אם שמרת אותו, אבל בטוח יותר למשוך הכל)
+            const response = await fetch(API_URL, { headers: getAuthHeaders() });
+            const allTodos = await response.json();
+            
+            // מסנן רק אירועים של התאריך המבוקש
+            const eventsForDate = allTodos.filter(t => t.created_at.startsWith(dateString));
+            
+            if (eventsForDate.length === 0) {
+                if(!isAuto) alert("אין דיווחים בתאריך הזה כדי להפיק סיכום.");
+                return;
+            }
+
+            const eventsTextList = eventsForDate.map(t => t.title);
+
+            // שליחה ל-AI
+            const aiRes = await fetch('/api/summaries/generate', {
+                method: 'POST',
+                headers: getAuthHeaders(),
+                body: JSON.stringify({ events: eventsTextList })
+            });
+
+            if (!aiRes.ok) throw new Error("AI generation failed");
+            const aiData = await aiRes.json();
+
+            // שמירה בשרת
+            await fetch('/api/summaries', {
+                method: 'POST',
+                headers: getAuthHeaders(),
+                body: JSON.stringify({ date: dateString, text: aiData.summary, is_auto: isAuto })
+            });
+        }
+
+        async function generateManualSummary() {
+            const btn = document.getElementById('btn-manual-summary');
+            const typing = document.getElementById('summaries-typing');
+            
+            btn.disabled = true;
+            btn.style.opacity = '0.5';
+            typing.style.display = 'block';
+
+            try {
+                const todayStr = new Date().toISOString().split('T')[0]; // "2026-06-14"
+                await generateSummaryForDate(todayStr, false);
+                await loadAndRenderSummaries();
+            } catch (e) {
+                alert("אירעה שגיאה בהפקת הסיכום.");
+                console.error(e);
+            } finally {
+                btn.disabled = false;
+                btn.style.opacity = '1';
+                typing.style.display = 'none';
+            }
+        }
+
+        // מנגנון אוטומטי שמשלים ימים חסרים כשהמשתמש נכנס למסך
+        async function autoGenerateMissingSummaries() {
+            const typing = document.getElementById('summaries-typing');
+            
+            try {
+                // מושכים את כל הדיווחים ואת כל הסיכומים
+                const todoRes = await fetch(API_URL, { headers: getAuthHeaders() });
+                const allTodos = await todoRes.json();
+                const summaries = await loadAndRenderSummaries();
+                
+                const existingSummaryDates = summaries.map(s => s.date);
+                const todayStr = new Date().toISOString().split('T')[0];
+
+                // מוצאים את כל התאריכים שיש בהם דיווחים (למעט היום - שאותו נשאיר למשתמש לעשות ידנית אם ירצה)
+                const datesWithEvents = [...new Set(allTodos.map(t => t.created_at.split('T')[0]))];
+                
+                const missingDates = datesWithEvents.filter(d => d !== todayStr && !existingSummaryDates.includes(d));
+
+                if (missingDates.length > 0) {
+                    typing.innerText = "ה-AI משלים סיכומים חסרים לימים קודמים...";
+                    typing.style.display = 'block';
+                    
+                    for (const date of missingDates) {
+                        await generateSummaryForDate(date, true);
+                    }
+                    
+                    await loadAndRenderSummaries();
+                }
+            } catch (e) {
+                console.error("Auto generation failed", e);
+            } finally {
+                typing.style.display = 'none';
+                typing.innerText = "ה-AI מנתח את נתוני היום ומפיק סיכום..."; // מחזיר למקור
+            }
+        }
+
+
+        function getLiveLocationWeather() {
+            document.getElementById('weather-loading').classList.remove('hidden');
+            document.getElementById('weather-display').classList.add('hidden');
+
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(async (position) => {
+                    const lat = position.coords.latitude;
+                    const lon = position.coords.longitude;
+
+                    try {
+                        const res = await fetch(`/api/weather?lat=${lat}&lon=${lon}`, { headers: getAuthHeaders() });
+                        if (res.ok) {
+                            const data = await res.json();
+                            document.getElementById('we-emoji').innerText = data.emoji;
+                            document.getElementById('we-temp').innerText = `${data.temp}°C`;
+                            document.getElementById('we-desc').innerText = data.description;
+                            document.getElementById('we-wind').innerText = `💨 מהירות רוח: ${data.wind_speed} קמ"ש`;
+                            document.getElementById('we-tip').innerText = data.tip;
+
+                            document.getElementById('weather-loading').classList.add('hidden');
+                            document.getElementById('weather-display').classList.remove('hidden');
+                        }
+                    } catch (e) {
+                        document.getElementById('weather-loading').innerText = "❌ שגיאה במשיכת נתוני שרת מזג האוויר";
+                    }
+                }, (error) => {
+                    document.getElementById('weather-loading').innerText = "❌ חובה לאשר גישת מיקום (GPS) בדפדפן כדי לראות מזג אוויר בשטח";
+                });
+            } else {
+                document.getElementById('weather-loading').innerText = "❌ הדפדפן שלך לא תומך ברכיב מיקום";
+            }
+        }
+
+        // ==========================================
+        // מערכת עקיבה חכמה לכפתור ההתנתקות
+        // ==========================================
+        function trackPawPosition() {
+            const btn = document.getElementById('logout-btn');
+            // אם אנחנו לפני התחברות והכפתור מוסתר, אין טעם לחשב
+            if (!btn || btn.style.display === 'none') return;
+
+            // 1. מידות התמונה המקורית שלך (נניח סטנדרט 1920x1080)
+            const imgWidth = 1920; 
+            const imgHeight = 1080;
+            const imgRatio = imgWidth / imgHeight;
+
+            // 2. מיקום כף הרגל באחוזים מתוך התמונה המקורית
+            // כיוונתי את זה בערך למספרים שהגעת אליהם (10% משמאל, 73% מלמעלה)
+            const pawXPercent = 0.1720; 
+            const pawYPercent = 0.6800; 
+
+            // 3. מידות המסך הנוכחיות
+            const winWidth = window.innerWidth;
+            const winHeight = window.innerHeight;
+            const winRatio = winWidth / winHeight;
+
+            let scale, xOffset, yOffset;
+
+            // 4. חישוב ההתנהגות של background-size: cover
+            if (winRatio > imgRatio) {
+                // המסך רחב יותר מהתמונה (התמונה נחתכת למעלה ולמטה)
+                scale = winWidth / imgWidth;
+                xOffset = 0;
+                yOffset = (winHeight - (imgHeight * scale)) / 2;
+            } else {
+                // המסך צר יותר מהתמונה (התמונה נחתכת בצדדים)
+                scale = winHeight / imgHeight;
+                xOffset = (winWidth - (imgWidth * scale)) / 2;
+                yOffset = 0;
+            }
+
+            // 5. חישוב הפיקסלים המדויקים על המסך
+            const finalX = xOffset + (imgWidth * scale * pawXPercent);
+            const finalY = yOffset + (imgHeight * scale * pawYPercent);
+
+            // 6. הצבת הכפתור במקום החדש
+            btn.style.left = `${finalX}px`;
+            btn.style.top = `${finalY}px`;
+        }
+
+        function showRegisterForm() {
+            alert("בקרוב: דף ההרשמה יפתח כאן! 🛠️");
+        }
+
+        function toggleForms() {
+            const loginDiv = document.getElementById('login-container');
+            const regDiv = document.getElementById('register-container');
+            
+            // בודק מה מוסתר ומה גלוי ומחליף ביניהם
+            if (loginDiv.style.display === 'none') {
+                loginDiv.style.display = 'block';
+                regDiv.style.display = 'none';
+            } else {
+                loginDiv.style.display = 'none';
+                regDiv.style.display = 'block';
+            }
+        }
+
+        // הפעלת העקיבה בכל פעם שהמשתמש משנה את גודל המסך
+        window.addEventListener('resize', trackPawPosition);
+
+        // ==========================================
+        // מודל השלמת פרופיל למשתמשי SSO
+        // ==========================================
+        function showSsoProfileModal(profile) {
+            document.getElementById('sso-profile-modal').style.display = 'flex';
+            if (profile.owner_first_name) document.getElementById('sso-owner-first-name').value = profile.owner_first_name;
+            if (profile.owner_last_name) document.getElementById('sso-owner-last-name').value = profile.owner_last_name;
+            if (profile.name && profile.name !== "כלב חדש") document.getElementById('sso-dog-name').value = profile.name;
+        }
+
+        async function saveSsoProfile() {
+            const firstName = document.getElementById('sso-owner-first-name').value;
+            const lastName = document.getElementById('sso-owner-last-name').value;
+            const dogName = document.getElementById('sso-dog-name').value;
+            
+            if (!firstName || !lastName || !dogName) {
+                alert("אנא מלאו את כל הפרטים.");
+                return;
+            }
+            
+            const token = localStorage.getItem('dogOpsToken');
+            try {
+                const res = await fetch(`/api/profile`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify({ owner_first_name: firstName, owner_last_name: lastName, name: dogName })
+                });
+                
+                if (res.ok) {
+                    document.getElementById('sso-profile-modal').style.display = 'none';
+                    loadDogProfile(); // Reload profile to update greeting
+                } else {
+                    alert("שגיאה בשמירת הפרטים.");
+                }
+            } catch (err) {
+                console.error(err);
+                alert("שגיאה בתקשורת.");
+            }
+        }
+
+    </script>
+
+    <div id="image-lightbox" class="lightbox" onclick="closeLightbox()">
+        <span class="close-lightbox">&times;</span>
+        <img class="lightbox-content" id="lightbox-img">
+    </div>
+
+    <!-- SSO Complete Profile Modal -->
+    <div id="sso-profile-modal" class="modal" style="display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; overflow: auto; background-color: rgba(0,0,0,0.5); justify-content: center; align-items: center; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);">
+        <div class="glass-panel" style="padding: 40px; border-radius: 20px; width: 90%; max-width: 450px; text-align: center; color: white; background: rgba(30, 30, 30, 0.6); border: 1px solid rgba(255,255,255,0.1); box-shadow: 0 15px 35px rgba(0,0,0,0.4);">
+            <h2 style="margin-top: 0; color: #7289da; font-size: 28px; text-shadow: 0 2px 4px rgba(0,0,0,0.3);">ברוכים הבאים ל-DogOps! 🐾</h2>
+            <p style="margin-bottom: 25px; font-size: 16px; line-height: 1.6; color: #e2e8f0;">נראה שהתחברתם דרך חשבון חיצוני. כדי שנוכל להעניק לכם חוויה אישית ומושלמת, אנא השלימו את הפרטים הבאים:</p>
+            <style>
+                .sso-input::placeholder { color: rgba(255,255,255,0.6); }
+            </style>
+            <div style="display: flex; gap: 10px; margin-bottom: 15px;">
+                <input type="text" id="sso-owner-first-name" class="sso-input" placeholder="שם פרטי" style="flex: 1; padding: 14px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.2); background: rgba(0,0,0,0.3); color: white; font-size: 16px; font-family: inherit; transition: all 0.3s ease; outline: none;">
+                <input type="text" id="sso-owner-last-name" class="sso-input" placeholder="שם משפחה" style="flex: 1; padding: 14px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.2); background: rgba(0,0,0,0.3); color: white; font-size: 16px; font-family: inherit; transition: all 0.3s ease; outline: none;">
+            </div>
+            <input type="text" id="sso-dog-name" class="sso-input" placeholder="שם הכלב/ה" style="width: 100%; padding: 14px; margin-bottom: 25px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.2); background: rgba(0,0,0,0.3); color: white; box-sizing: border-box; font-size: 16px; font-family: inherit; transition: all 0.3s ease; outline: none;">
+            <button onclick="saveSsoProfile()" style="background-color: #7289da; color: white; border: none; padding: 14px 20px; border-radius: 10px; cursor: pointer; width: 100%; font-size: 18px; font-weight: bold; transition: all 0.3s ease; box-shadow: 0 4px 15px rgba(114,137,218,0.4);">שמור והמשך למערכת</button>
+        </div>
+    </div>
+</body>
+</html>
