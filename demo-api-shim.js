@@ -8,6 +8,7 @@
 (() => {
   const ORIGINAL_FETCH = window.fetch.bind(window);
   const API_BASE = ((window.DOGOPS_DEMO_CONFIG && window.DOGOPS_DEMO_CONFIG.apiBaseUrl) || "").replace(/\/$/, "");
+  const SHAI_API_BASE = ((window.DOGOPS_DEMO_CONFIG && window.DOGOPS_DEMO_CONFIG.shaiApiBaseUrl) || "").replace(/\/$/, "");
   const STORAGE_KEY = "dogops_demo_state_v1";
   const SESSION_KEY = "dogops_demo_session_id";
 
@@ -347,27 +348,68 @@
     const bar = document.createElement("div");
     bar.id = "dogops-demo-banner";
     bar.dir = "ltr";
+    // Inject pulse animation once so operational dots match shai.services identically
+    if (!document.getElementById("dogops-status-keyframes")) {
+      const st = document.createElement("style");
+      st.id = "dogops-status-keyframes";
+      st.textContent =
+        "@keyframes dogops-pulse-green{0%{box-shadow:0 0 0 0 rgba(16,185,129,0.65)}70%{box-shadow:0 0 0 7px rgba(16,185,129,0)}100%{box-shadow:0 0 0 0 rgba(16,185,129,0)}}";
+      document.head.appendChild(st);
+    }
+
     bar.style.cssText =
-      "position:fixed;top:0;left:0;right:0;z-index:99999;background:rgba(11,17,32,0.95);backdrop-filter:blur(10px);color:#e2e8f0;font-family:-apple-system,BlinkMacSystemFont,Inter,sans-serif;font-size:12.5px;padding:8px 16px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid rgba(56,189,248,0.35);box-shadow:0 4px 20px rgba(0,0,0,0.4);";
+      "direction:ltr;position:fixed;top:0;left:0;right:0;z-index:99999;background:rgba(6,10,19,0.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#e2e8f0;font-family:-apple-system,BlinkMacSystemFont,Inter,sans-serif;font-size:12.5px;padding:8px 18px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid rgba(148,163,184,0.2);box-shadow:0 4px 20px rgba(0,0,0,0.45);";
     bar.innerHTML = `
-      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-        <span style="direction:ltr;display:inline-flex;align-items:center;gap:7px;font-family:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:700;font-size:13px;color:#f8fafc;">
-          <span style="width:9px;height:9px;border-radius:50%;background:#10b981;box-shadow:0 0 8px rgba(16,185,129,0.8);display:inline-block;"></span>
+      <div style="display:flex;align-items:center;gap:11px;flex-wrap:wrap;">
+        <a id="dogops-bar-shai-link" href="https://shai.services" title="Back to shai.services Portfolio (AWS il-central-1 + Cloudflare WAF)" style="display:inline-flex;align-items:center;gap:7px;font-family:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:700;font-size:13px;color:#f8fafc;text-decoration:none;">
+          <span id="dogops-bar-shai-dot" style="width:9px;height:9px;border-radius:50%;background:#10b981;animation:dogops-pulse-green 2.2s infinite;display:inline-block;flex-shrink:0;"></span>
+          <span>shai.services</span>
+          <span id="dogops-bar-shai-tag" style="font-size:10px;font-weight:600;color:#10b981;background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.35);padding:1px 7px;border-radius:999px;">OPERATIONAL</span>
+          <span style="font-size:11px;color:#22d3ee;margin-left:-2px;">↗</span>
+        </a>
+        <span style="width:1px;height:16px;background:rgba(148,163,184,0.3);display:inline-block;"></span>
+        <span id="dogops-bar-dogops-link" title="dogops.co — Live Serverless AWS il-central-1 Sandbox" style="display:inline-flex;align-items:center;gap:7px;font-family:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:700;font-size:13px;color:#f8fafc;">
+          <span id="dogops-bar-dogops-dot" style="width:9px;height:9px;border-radius:50%;background:#10b981;animation:dogops-pulse-green 2.2s infinite;display:inline-block;flex-shrink:0;"></span>
           <span>dogops.co</span>
-          <span style="font-size:10px;font-weight:600;color:#10b981;background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.35);padding:1px 7px;border-radius:999px;">OPERATIONAL</span>
+          <span id="dogops-bar-dogops-tag" style="font-size:10px;font-weight:600;color:#10b981;background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.35);padding:1px 7px;border-radius:999px;">OPERATIONAL</span>
         </span>
-        <span style="background:rgba(56,189,248,0.16);border:1px solid rgba(56,189,248,0.45);color:#38bdf8;font-weight:700;padding:2px 9px;border-radius:999px;font-size:11px;">LIVE DEMO · $0/mo FinOps</span>
+        <span style="background:rgba(56,189,248,0.16);border:1px solid rgba(56,189,248,0.45);color:#38bdf8;font-weight:700;padding:2px 9px;border-radius:999px;font-size:11px;">LIVE DEMO · $0/mo</span>
         <span id="dogops-cloud-status" style="color:#34d399;font-weight:600;">☁️ Connecting to AWS il-central-1...</span>
       </div>
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
         <button id="dogops-share-btn" type="button" style="cursor:pointer;background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:6px;padding:4px 10px;font-size:11.5px;font-weight:600;">🔗 Share Cloud Session</button>
         <button id="dogops-reset-btn" type="button" style="cursor:pointer;background:#1e293b;color:#fbbf24;border:1px solid #334155;border-radius:6px;padding:4px 10px;font-size:11.5px;font-weight:600;">↺ Reset</button>
         <a href="https://github.com/shaititelbaum/dogops-infra" target="_blank" rel="noopener" style="color:#93c5fd;text-decoration:none;font-weight:600;padding:4px 8px;border:1px solid rgba(147,197,253,0.35);border-radius:6px;">AWS EKS / ArgoCD Repos ↗</a>
-        <a href="https://shai.services" style="color:#34d399;text-decoration:none;font-weight:700;padding:4px 8px;border:1px solid rgba(52,211,153,0.4);border-radius:6px;">← shai.services</a>
       </div>
     `;
     document.body.prepend(bar);
-    document.body.style.paddingTop = "44px";
+    document.body.style.paddingTop = "46px";
+
+    // Live AWS /health probes for both top-bar operational badges
+    async function probeTopBarHealth(baseUrl, dotId, tagId, linkId, domain) {
+      if (!baseUrl) return;
+      const dot = document.getElementById(dotId);
+      const tag = document.getElementById(tagId);
+      const link = document.getElementById(linkId);
+      if (!dot || !tag) return;
+      try {
+        const t0 = performance.now();
+        const res = await ORIGINAL_FETCH(`${baseUrl}/health`, { cache: "no-store" });
+        const ms = Math.round(performance.now() - t0);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        tag.textContent = "OPERATIONAL";
+        if (link) link.title = `${domain} — Verified live via AWS il-central-1 Lambda (${ms}ms)`;
+      } catch {
+        dot.style.background = "#f59e0b";
+        dot.style.animation = "none";
+        tag.textContent = "DEGRADED";
+        tag.style.color = "#f59e0b";
+        tag.style.background = "rgba(245,158,11,0.14)";
+        tag.style.borderColor = "rgba(245,158,11,0.4)";
+      }
+    }
+    probeTopBarHealth(SHAI_API_BASE, "dogops-bar-shai-dot", "dogops-bar-shai-tag", "dogops-bar-shai-link", "shai.services");
+    probeTopBarHealth(API_BASE, "dogops-bar-dogops-dot", "dogops-bar-dogops-tag", "dogops-bar-dogops-link", "dogops.co");
 
     document.getElementById("dogops-share-btn")?.addEventListener("click", async () => {
       const shareUrl = `${window.location.origin}${window.location.pathname}?session=${SESSION_ID}`;
