@@ -58,6 +58,12 @@ variable "cloudflare_proxied" {
   default = false
 }
 
+variable "slack_webhook_url" {
+  type      = string
+  default   = ""
+  sensitive = true
+}
+
 # 1. DynamoDB Table with Automatic 7-Day TTL Expiration ($0 FinOps!)
 resource "aws_dynamodb_table" "sessions" {
   name         = "${var.project_name}-sessions"
@@ -155,6 +161,7 @@ resource "aws_lambda_function" "api" {
     variables = {
       DYNAMODB_TABLE_NAME = aws_dynamodb_table.sessions.name
       ALLOWED_ORIGIN      = "https://${var.domain_name}"
+      SLACK_WEBHOOK_URL   = var.slack_webhook_url
     }
   }
 

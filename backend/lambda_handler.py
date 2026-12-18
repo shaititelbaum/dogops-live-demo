@@ -8,11 +8,14 @@ import json
 import os
 import re
 import time
+import urllib.request
 import boto3
 from botocore.exceptions import BotoCoreError, ClientError
 
 TABLE_NAME = os.environ.get("DYNAMODB_TABLE_NAME", "dogops-demo-sessions")
 ALLOWED_ORIGIN = os.environ.get("ALLOWED_ORIGIN", "https://dogops.co")
+SLACK_WEBHOOK_URL = os.environ.get("SLACK_WEBHOOK_URL", "").strip()
+NOTIFY_ON_VISIT = os.environ.get("NOTIFY_ON_VISIT", "true").strip().lower() == "true"
 AWS_REGION = os.environ.get("AWS_REGION", os.environ.get("AWS_DEFAULT_REGION", "il-central-1"))
 AWS_ENDPOINT_URL = os.environ.get("AWS_ENDPOINT_URL", "").strip()
 TTL_SECONDS = 7 * 24 * 3600  # 7-day automatic DynamoDB TTL cleanup
@@ -59,6 +62,46 @@ def resp(event: dict, code: int, payload: dict) -> dict:
     return {"statusCode": code, "headers": cors_headers(event), "body": json.dumps(payload)}
 
 
+def notify_slack_visit(count: int, event: dict) -> None:
+    if not SLACK_WEBHOOK_URL or not NOTIFY_ON_VISIT:
+        return
+    headers = {k.lower(): v for k, v in (event.get("headers") or {}).items()}
+    ua = str(headers.get("user-agent", ""))
+    device = "Mobile" if any(m in ua for m in ("Mobile", "Android", "iPhone", "iPad")) else "Desktop"
+    ref = "Direct"
+    try:
+        body = json.loads(event.get("body") or "{}")
+        if body.get("referrer"):
+            ref = str(body["referrer"])[:120]
+    except Exception:
+        pass
+    payload = json.dumps({
+        "attachments": [
+            {
+                "color": "#F59E0B",
+                "mrkdwn_in": ["text", "fields"],
+                "text": f":feet: *New Live Demo Visitor — dogops.co* (`Visit #{count}`)",
+                "fields": [
+                    {"title": "Source / Referrer", "value": ref, "short": True},
+                    {"title": "Device", "value": device, "short": True},
+                ],
+                "footer": f"AWS Lambda ({AWS_REGION}) | DynamoDB TTL: {TABLE_NAME}",
+            }
+        ]
+    }).encode("utf-8")
+    req = urllib.request.Request(
+        SLACK_WEBHOOK_URL,
+        data=payload,
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=3):
+            pass
+    except Exception:
+        pass
+
+
 def handle_visits(event: dict, method: str) -> dict:
     table = get_table()
     if method == "POST":
@@ -74,6 +117,7 @@ def handle_visits(event: dict, method: str) -> dict:
             ReturnValues="UPDATED_NEW",
         )
         count = int(res["Attributes"]["count"])
+        notify_slack_visit(count, event)
     else:
         res = table.get_item(Key={"pk": "META", "sk": "VISITS"})
         count = int(res.get("Item", {}).get("count", 0))

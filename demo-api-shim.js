@@ -393,7 +393,14 @@
         } else {
           saveState(loadState(), true);
         }
-        ORIGINAL_FETCH(`${API_BASE}/visits`, { method: "POST" }).catch(() => {});
+        if (!sessionStorage.getItem("dogops_visit_counted")) {
+          sessionStorage.setItem("dogops_visit_counted", "1");
+          ORIGINAL_FETCH(`${API_BASE}/visits`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ referrer: document.referrer || "Direct" }),
+          }).catch(() => {});
+        }
       } catch {
         updateSyncBadge("💾 מצב הדגמה מקומי פעיל", "#94a3b8");
       }
