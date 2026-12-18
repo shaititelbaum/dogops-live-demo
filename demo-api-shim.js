@@ -351,8 +351,13 @@
       "position:fixed;top:0;left:0;right:0;z-index:99999;background:rgba(11,17,32,0.95);backdrop-filter:blur(10px);color:#e2e8f0;font-family:-apple-system,BlinkMacSystemFont,Inter,sans-serif;font-size:12.5px;padding:8px 16px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid rgba(56,189,248,0.35);box-shadow:0 4px 20px rgba(0,0,0,0.4);";
     bar.innerHTML = `
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <span style="direction:ltr;display:inline-flex;align-items:center;gap:7px;font-family:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:700;font-size:13px;color:#f8fafc;">
+          <span style="width:9px;height:9px;border-radius:50%;background:#10b981;box-shadow:0 0 8px rgba(16,185,129,0.8);display:inline-block;"></span>
+          <span>dogops.co</span>
+          <span style="font-size:10px;font-weight:600;color:#10b981;background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.35);padding:1px 7px;border-radius:999px;">OPERATIONAL</span>
+        </span>
         <span style="background:rgba(56,189,248,0.16);border:1px solid rgba(56,189,248,0.45);color:#38bdf8;font-weight:700;padding:2px 9px;border-radius:999px;font-size:11px;">LIVE DEMO · $0/mo FinOps</span>
-        <span><strong>DogOps</strong> Interactive Sandbox · <span id="dogops-cloud-status" style="color:#34d399;font-weight:600;">☁️ Connecting to AWS il-central-1...</span></span>
+        <span id="dogops-cloud-status" style="color:#34d399;font-weight:600;">☁️ Connecting to AWS il-central-1...</span>
       </div>
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
         <button id="dogops-share-btn" type="button" style="cursor:pointer;background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:6px;padding:4px 10px;font-size:11.5px;font-weight:600;">🔗 Share Cloud Session</button>
