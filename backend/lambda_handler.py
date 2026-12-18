@@ -39,6 +39,8 @@ def cors_headers(event: dict) -> dict:
     if origin in (
         "https://dogops.co",
         "https://www.dogops.co",
+        "https://shai.services",
+        "https://www.shai.services",
         "https://shaititelbaum.github.io",
         "http://localhost:8000",
         "http://127.0.0.1:8000",
