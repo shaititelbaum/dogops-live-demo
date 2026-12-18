@@ -377,9 +377,9 @@
         <span id="dogops-cloud-status" style="color:#34d399;font-weight:600;">☁️ Connecting to AWS il-central-1...</span>
       </div>
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-        <button id="dogops-share-btn" type="button" style="cursor:pointer;background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:6px;padding:4px 10px;font-size:11.5px;font-weight:600;">🔗 Share Cloud Session</button>
-        <button id="dogops-reset-btn" type="button" style="cursor:pointer;background:#1e293b;color:#fbbf24;border:1px solid #334155;border-radius:6px;padding:4px 10px;font-size:11.5px;font-weight:600;">↺ Reset</button>
-        <a href="https://github.com/shaititelbaum/dogops-infra" target="_blank" rel="noopener" style="color:#93c5fd;text-decoration:none;font-weight:600;padding:4px 8px;border:1px solid rgba(147,197,253,0.35);border-radius:6px;">AWS EKS / ArgoCD Repos ↗</a>
+        <button id="dogops-share-btn" type="button" style="cursor:pointer;white-space:nowrap;background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:6px;padding:4px 10px;font-size:11.5px;font-weight:600;">🔗 Share Session</button>
+        <button id="dogops-reset-btn" type="button" style="cursor:pointer;white-space:nowrap;background:#1e293b;color:#fbbf24;border:1px solid #334155;border-radius:6px;padding:4px 10px;font-size:11.5px;font-weight:600;">↺ Reset</button>
+        <a href="https://github.com/shaititelbaum/dogops-infra" target="_blank" rel="noopener" style="white-space:nowrap;color:#93c5fd;text-decoration:none;font-weight:600;padding:4px 8px;border:1px solid rgba(147,197,253,0.35);border-radius:6px;">EKS / GitOps Repos ↗</a>
       </div>
     `;
     document.body.prepend(bar);
