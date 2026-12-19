@@ -1587,8 +1587,15 @@ li {
     --dg-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
 html {
     color-scheme: dark;
+    max-width: 100%;
     overflow-x: clip;
 }
 
@@ -1602,9 +1609,11 @@ body {
     background-size: cover;
     background-position: center;
     background-attachment: fixed;
+    width: 100%;
+    max-width: 100%;
     min-height: 100dvh;
     height: auto;
-    overflow-x: hidden;
+    overflow-x: clip;
     overflow-y: auto;
     display: flex;
     flex-direction: column;
@@ -1777,10 +1786,20 @@ a.dogops-tb-brand:hover {
     padding: 28px 30px;
     width: calc(100% - 32px);
     max-width: 680px;
+    min-width: 0;
     min-height: 540px;
     max-height: calc(100dvh - 96px);
     margin: 22px auto 0 auto;
     box-sizing: border-box;
+}
+
+.todo-container > *,
+.input-group,
+.advanced-inputs,
+.input-subgroup,
+.button-group {
+    min-width: 0;
+    max-width: 100%;
 }
 
 .todo-container.wide-mode {
@@ -2073,26 +2092,37 @@ li:hover,
         padding-bottom: 24px;
     }
 
-    /* Compact 2-cluster sticky mobile topbar */
+    /* Compact single-row sticky mobile topbar */
     .dogops-topbar {
-        padding: 8px 12px;
+        width: 100%;
+        max-width: 100vw;
+        padding: 8px 10px;
         gap: 6px;
+        flex-wrap: nowrap;
+        justify-content: space-between;
     }
 
     .dogops-tb-left {
-        gap: 7px;
+        gap: 6px;
+        min-width: 0;
+        flex-wrap: nowrap;
+    }
+
+    .dogops-tb-right {
+        gap: 5px;
+        flex-shrink: 0;
+        flex-wrap: nowrap;
     }
 
     .dogops-tb-brand {
-        font-size: 12px;
+        font-size: 11.5px;
         gap: 5px;
     }
 
-    .dogops-tb-tag {
-        display: none;
-    }
-
-    .dogops-tb-repos {
+    .dogops-tb-tag,
+    .dogops-tb-repos,
+    .dogops-tb-share-ext,
+    .dogops-tb-reset-ext {
         display: none;
     }
 
@@ -2101,39 +2131,53 @@ li:hover,
         font-size: 11px !important;
     }
 
-    /* Mobile-native fluid card (no trapped viewport clipping!) */
+    /* Mobile-native fluid card (zero horizontal overflow!) */
     .todo-container,
     .todo-container.wide-mode {
-        width: calc(100% - 20px);
-        max-width: 100%;
+        width: calc(100vw - 20px);
+        max-width: calc(100vw - 20px);
+        min-width: 0;
         min-height: auto;
         max-height: none;
         margin: 12px auto 0 auto;
-        padding: 20px 15px 18px 15px;
+        padding: 18px 14px 16px 14px;
         border-radius: 18px;
+        overflow-x: clip;
     }
 
     h1 {
-        font-size: 23px;
+        font-size: 21px;
         gap: 8px;
-        padding: 0 36px;
+        padding: 0 38px;
     }
 
     .emoji-paw {
-        font-size: 22px;
+        font-size: 20px;
     }
 
     .subtitle {
         font-size: 13px;
+        margin-bottom: 12px;
+    }
+
+    .welcome-greeting {
+        font-size: 14.5px;
+        line-height: 1.4;
+        white-space: normal;
         margin-bottom: 14px;
     }
 
-    /* Horizontal swipeable pill tabs — zero squishing on phones! */
+    /* Horizontal swipeable pill tabs inside 100% card width */
     .nav-menu {
+        display: flex;
+        flex-wrap: nowrap;
         justify-content: flex-start;
         overflow-x: auto;
         -webkit-overflow-scrolling: touch;
         scrollbar-width: none;
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
         padding: 5px;
         gap: 6px;
         border-radius: 14px;
@@ -2146,12 +2190,12 @@ li:hover,
 
     .nav-item {
         flex: 0 0 auto;
-        padding: 9px 13px;
+        padding: 8px 12px;
         font-size: 13px;
         border-radius: 10px;
     }
 
-    /* Prevent iOS Safari auto-zoom on form focus (>=16px) */
+    /* Prevent iOS Safari auto-zoom on form focus (>=16px) & constrain widths */
     input[type="text"],
     input[type="password"],
     input[type="email"],
@@ -2161,23 +2205,36 @@ li:hover,
     #quick-events-select,
     #ai-quick-prompts-select {
         font-size: 16px;
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
     }
 
     .advanced-inputs {
+        display: grid;
+        grid-template-columns: 1fr;
         padding: 12px;
-        gap: 10px;
+        gap: 12px;
+        width: 100%;
     }
 
-    .input-subgroup {
-        min-width: calc(50% - 6px);
+    .input-subgroup,
+    .input-subgroup.full-width {
+        width: 100%;
+        min-width: 0;
     }
 
     .button-group {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
         gap: 10px;
+        width: 100%;
     }
 
     .button-group button {
-        padding: 13px 12px;
+        width: 100%;
+        min-width: 0;
+        padding: 13px 10px;
         font-size: 15px;
     }
 

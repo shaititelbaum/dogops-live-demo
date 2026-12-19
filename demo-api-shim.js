@@ -127,7 +127,7 @@
   function saveState(state, syncCloud = true) {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     if (!syncCloud || !API_BASE) return;
-    updateSyncBadge("☁️ מסנכרן ל-AWS DynamoDB...", "#fbbf24");
+    updateSyncBadge("☁️ Syncing to AWS DynamoDB...", "#fbbf24");
     clearTimeout(syncTimer);
     syncTimer = setTimeout(() => {
       ORIGINAL_FETCH(`${API_BASE}/session/${SESSION_ID}`, {
@@ -136,10 +136,10 @@
         body: JSON.stringify({ state }),
       })
         .then((r) => {
-          if (r.ok) updateSyncBadge("☁️ נשמר ב-AWS DynamoDB (il-central-1 · 7d TTL)", "#34d399");
-          else updateSyncBadge("💾 נשמר מקומית בדפדפן", "#94a3b8");
+          if (r.ok) updateSyncBadge("☁️ AWS DynamoDB Synced (il-central-1 · 7d TTL)", "#34d399");
+          else updateSyncBadge("💾 Local Browser Demo Active", "#94a3b8");
         })
-        .catch(() => updateSyncBadge("💾 נשמר מקומית בדפדפן", "#94a3b8"));
+        .catch(() => updateSyncBadge("💾 Local Browser Demo Active", "#94a3b8"));
     }, 350);
   }
 
@@ -377,8 +377,8 @@
         <span id="dogops-cloud-status" class="dogops-tb-cloud">☁️ Connecting to AWS il-central-1...</span>
       </div>
       <div class="dogops-tb-right">
-        <button id="dogops-share-btn" class="dogops-tb-btn" type="button">🔗 Share Session</button>
-        <button id="dogops-reset-btn" class="dogops-tb-btn dogops-tb-btn-warn" type="button">↺ Reset</button>
+        <button id="dogops-share-btn" class="dogops-tb-btn" type="button">🔗 Share<span class="dogops-tb-share-ext"> Session</span></button>
+        <button id="dogops-reset-btn" class="dogops-tb-btn dogops-tb-btn-warn" type="button">↺<span class="dogops-tb-reset-ext"> Reset</span></button>
         <a class="dogops-tb-repos" href="https://github.com/shaititelbaum/dogops-infra" target="_blank" rel="noopener">EKS / GitOps Repos ↗</a>
       </div>
     `;
@@ -434,7 +434,7 @@
           const data = await res.json();
           if (data && data.state) {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(data.state));
-            updateSyncBadge("☁️ נטען מ-AWS DynamoDB (il-central-1 · 7d TTL)", "#34d399");
+            updateSyncBadge("☁️ AWS DynamoDB Synced (il-central-1 · 7d TTL)", "#34d399");
           }
         } else {
           saveState(loadState(), true);
