@@ -1564,3 +1564,715 @@ li {
 .google-invisible-overlay .g_id_signin {
     transform: scale(1.1);
 }
+
+
+/* ==========================================================================
+   DogOps 2026 Modern Dark-Glass SaaS Facelift & Full Mobile Compatibility
+   (Harmonized with shai.services — 100% CSS-only, zero app logic changes)
+   ========================================================================== */
+:root {
+    --dg-bg-deep: #060a13;
+    --dg-card: rgba(10, 16, 30, 0.78);
+    --dg-surface: rgba(15, 23, 42, 0.72);
+    --dg-input: rgba(6, 10, 19, 0.62);
+    --dg-border: rgba(148, 163, 184, 0.22);
+    --dg-border-strong: rgba(148, 163, 184, 0.34);
+    --dg-cyan: #22d3ee;
+    --dg-teal: #10b981;
+    --dg-blue: #3b82f6;
+    --dg-text: #f8fafc;
+    --dg-muted: #94a3b8;
+    --dg-font-ui: 'Heebo', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --dg-font-display: 'Space Grotesk', 'Heebo', sans-serif;
+    --dg-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+html {
+    color-scheme: dark;
+    overflow-x: clip;
+}
+
+body {
+    font-family: var(--dg-font-ui);
+    background:
+        radial-gradient(ellipse 75% 45% at 15% 0%, rgba(34, 211, 238, 0.16), transparent 60%),
+        radial-gradient(ellipse 60% 45% at 88% 100%, rgba(16, 185, 129, 0.15), transparent 60%),
+        linear-gradient(155deg, rgba(6, 10, 19, 0.74) 0%, rgba(11, 17, 32, 0.64) 55%, rgba(6, 48, 42, 0.52) 100%),
+        url('assets/DogOps.png');
+    background-size: cover;
+    background-position: center;
+    background-attachment: fixed;
+    min-height: 100dvh;
+    height: auto;
+    overflow-x: hidden;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding-bottom: 28px;
+    -webkit-font-smoothing: antialiased;
+}
+
+/* Sticky Mission Control Topbar (matches shai.services identically) */
+.dogops-topbar {
+    direction: ltr;
+    position: sticky;
+    top: 0;
+    left: 0;
+    right: 0;
+    width: 100%;
+    z-index: 99999;
+    box-sizing: border-box;
+    background: rgba(6, 10, 19, 0.88);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+    box-shadow: 0 8px 24px -10px rgba(0, 0, 0, 0.65);
+    color: #e2e8f0;
+    font-family: var(--dg-font-ui);
+    font-size: 12.5px;
+    padding: 9px 18px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.dogops-tb-left,
+.dogops-tb-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.dogops-tb-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-family: var(--dg-font-mono);
+    font-weight: 700;
+    font-size: 13px;
+    color: var(--dg-text);
+    text-decoration: none;
+    white-space: nowrap;
+    transition: color 0.2s ease;
+}
+
+a.dogops-tb-brand:hover {
+    color: var(--dg-cyan);
+}
+
+.dogops-tb-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--dg-teal);
+    animation: dogops-pulse-green 2.2s infinite;
+    display: inline-block;
+    flex-shrink: 0;
+}
+
+.dogops-tb-tag {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--dg-teal);
+    background: rgba(16, 185, 129, 0.12);
+    border: 1px solid rgba(16, 185, 129, 0.35);
+    padding: 1px 7px;
+    border-radius: 999px;
+}
+
+.dogops-tb-ext {
+    font-size: 11px;
+    color: var(--dg-cyan);
+    margin-left: -2px;
+}
+
+.dogops-tb-divider {
+    width: 1px;
+    height: 16px;
+    background: rgba(148, 163, 184, 0.28);
+    display: inline-block;
+    flex-shrink: 0;
+}
+
+.dogops-tb-chip {
+    background: rgba(34, 211, 238, 0.12);
+    border: 1px solid rgba(34, 211, 238, 0.35);
+    color: #67e8f9;
+    font-family: var(--dg-font-mono);
+    font-weight: 700;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    white-space: nowrap;
+}
+
+.dogops-tb-cloud {
+    color: #34d399;
+    font-weight: 600;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.dogops-tb-btn,
+.dogops-tb-repos {
+    flex: none !important;
+    width: auto !important;
+    cursor: pointer;
+    white-space: nowrap;
+    background: rgba(30, 41, 59, 0.85);
+    color: #e2e8f0;
+    border: 1px solid rgba(148, 163, 184, 0.26);
+    border-radius: 8px;
+    padding: 5px 11px !important;
+    font-size: 11.5px !important;
+    font-weight: 600 !important;
+    font-family: var(--dg-font-ui);
+    text-decoration: none;
+    box-shadow: none !important;
+    transition: all 0.2s ease;
+}
+
+.dogops-tb-btn:hover {
+    border-color: var(--dg-cyan);
+    color: #ffffff;
+    transform: translateY(-1px);
+}
+
+.dogops-tb-btn-warn {
+    color: #fbbf24;
+}
+
+.dogops-tb-btn-warn:hover {
+    border-color: #fbbf24;
+    color: #fde68a;
+}
+
+.dogops-tb-repos {
+    color: #93c5fd;
+    border-color: rgba(147, 197, 253, 0.35);
+    background: rgba(37, 99, 235, 0.14);
+}
+
+.dogops-tb-repos:hover {
+    border-color: var(--dg-cyan);
+    color: #ffffff;
+    background: rgba(34, 211, 238, 0.18);
+}
+
+/* Main Modern Dark-Glass SaaS Card */
+.todo-container {
+    background: var(--dg-card);
+    backdrop-filter: blur(24px) saturate(145%);
+    -webkit-backdrop-filter: blur(24px) saturate(145%);
+    border: 1px solid var(--dg-border);
+    border-radius: 24px;
+    box-shadow:
+        0 32px 72px -18px rgba(0, 0, 0, 0.82),
+        inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    padding: 28px 30px;
+    width: calc(100% - 32px);
+    max-width: 680px;
+    min-height: 540px;
+    max-height: calc(100dvh - 96px);
+    margin: 22px auto 0 auto;
+    box-sizing: border-box;
+}
+
+.todo-container.wide-mode {
+    max-width: 760px;
+}
+
+h1 {
+    font-family: var(--dg-font-display);
+    font-size: 30px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    background: linear-gradient(120deg, #ffffff 15%, #67e8f9 65%, #34d399 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    text-shadow: none;
+    margin-top: 2px;
+    margin-bottom: 6px;
+}
+
+.emoji-paw {
+    color: #ffffff;
+    -webkit-text-fill-color: initial;
+    text-shadow: 0 2px 10px rgba(34, 211, 238, 0.45);
+}
+
+.subtitle {
+    color: var(--dg-muted);
+    font-size: 14px;
+    font-weight: 500;
+    margin-top: 0;
+    margin-bottom: 18px;
+    text-shadow: none;
+}
+
+.welcome-greeting {
+    color: #67e8f9;
+    font-size: 16px;
+    font-weight: 700;
+    margin-top: -6px;
+    margin-bottom: 16px;
+    text-shadow: none;
+}
+
+/* Header Corner Action Buttons (Settings / Logout) */
+.btn-header-logout,
+.btn-header-settings {
+    top: 16px;
+    width: 34px;
+    height: 34px;
+    background: rgba(15, 23, 42, 0.72);
+    border: 1px solid var(--dg-border);
+    color: #94a3b8;
+    box-shadow: none;
+}
+
+.btn-header-logout { right: 16px; }
+.btn-header-settings { left: 16px; }
+
+/* Modern Pill Tab Navigation */
+.nav-menu {
+    background: rgba(6, 10, 19, 0.62);
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    border-radius: 16px;
+    padding: 5px;
+    gap: 4px;
+    margin: 0 auto 18px auto;
+    box-sizing: border-box;
+}
+
+.nav-item {
+    font-family: var(--dg-font-ui);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 9px 6px;
+    border-radius: 11px;
+    color: #94a3b8;
+    box-shadow: none;
+    transition: all 0.2s ease;
+}
+
+.nav-item:hover {
+    color: #f8fafc;
+    background: rgba(255, 255, 255, 0.06);
+}
+
+.nav-item.active {
+    background: linear-gradient(135deg, #06b6d4, #2563eb);
+    color: #ffffff;
+    font-weight: 700;
+    box-shadow: 0 6px 18px -6px rgba(6, 182, 212, 0.75);
+}
+
+/* Inputs, Selects & Quick Actions */
+input[type="text"],
+input[type="password"],
+input[type="email"] {
+    font-family: var(--dg-font-ui);
+    background: var(--dg-input);
+    border: 1px solid var(--dg-border);
+    border-radius: 12px;
+    padding: 13px 15px;
+    font-size: 15px;
+    color: var(--dg-text);
+    text-shadow: none;
+}
+
+input[type="text"]::placeholder,
+input[type="password"]::placeholder,
+input[type="email"]::placeholder {
+    color: #64748b;
+}
+
+input[type="text"]:focus,
+input[type="password"]:focus,
+input[type="email"]:focus {
+    background: rgba(6, 10, 19, 0.82);
+    border-color: var(--dg-cyan);
+    box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.2);
+}
+
+#quick-events-select,
+#ai-quick-prompts-select {
+    font-family: var(--dg-font-ui);
+    background: rgba(15, 23, 42, 0.8);
+    border: 1px solid var(--dg-border);
+    border-radius: 12px;
+    padding: 11px 14px;
+    font-size: 14px;
+    color: #e2e8f0;
+}
+
+#quick-events-select:focus,
+#ai-quick-prompts-select:focus {
+    border-color: var(--dg-cyan);
+    box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.18);
+}
+
+.advanced-inputs {
+    background: rgba(15, 23, 42, 0.55);
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    border-radius: 14px;
+    padding: 14px;
+    gap: 12px;
+}
+
+.input-subgroup label {
+    color: #cbd5e1;
+    font-size: 12.5px;
+    font-weight: 600;
+}
+
+.input-subgroup select,
+.input-subgroup input[type="date"],
+.input-subgroup input.location-input,
+.input-subgroup input[type="text"].dynamic-text-input {
+    font-family: var(--dg-font-ui);
+    background: var(--dg-input);
+    border: 1px solid var(--dg-border);
+    border-radius: 9px;
+    padding: 9px 11px;
+    font-size: 13.5px;
+    color: var(--dg-text);
+}
+
+.input-subgroup select:focus,
+.input-subgroup input[type="date"]:focus,
+.input-subgroup input.location-input:focus {
+    border-color: var(--dg-cyan);
+    box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.16);
+}
+
+.gps-btn {
+    font-family: var(--dg-font-ui);
+    background: rgba(34, 211, 238, 0.12);
+    border: 1px solid rgba(34, 211, 238, 0.38);
+    color: #67e8f9;
+    border-radius: 9px;
+    padding: 9px 14px;
+    flex: none;
+    box-shadow: none;
+}
+
+.gps-btn:hover {
+    background: rgba(34, 211, 238, 0.24);
+    border-color: var(--dg-cyan);
+}
+
+/* Primary Action Buttons */
+button {
+    font-family: var(--dg-font-ui);
+    border-radius: 12px;
+}
+
+.button-group {
+    margin-bottom: 6px;
+}
+
+.btn-good {
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    box-shadow: 0 10px 24px -8px rgba(16, 185, 129, 0.55);
+}
+
+.btn-good:hover {
+    box-shadow: 0 14px 28px -8px rgba(16, 185, 129, 0.72);
+}
+
+.btn-oops {
+    background: linear-gradient(135deg, #f43f5e 0%, #e11d48 100%);
+    box-shadow: 0 10px 24px -8px rgba(244, 63, 94, 0.55);
+}
+
+.btn-oops:hover {
+    box-shadow: 0 14px 28px -8px rgba(244, 63, 94, 0.72);
+}
+
+/* Cards: History, Vaccines, Profile, Summaries, AI Chat */
+li,
+.vaccine-card,
+.summary-card,
+.dog-details-card {
+    background: var(--dg-surface);
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    border-radius: 14px;
+    box-shadow: 0 8px 20px -10px rgba(0, 0, 0, 0.5);
+    transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+li:hover,
+.vaccine-card:hover,
+.summary-card:hover {
+    border-color: rgba(34, 211, 238, 0.35);
+}
+
+.filter-btn {
+    font-family: var(--dg-font-ui);
+    background: rgba(15, 23, 42, 0.7);
+    border: 1px solid var(--dg-border);
+    color: #cbd5e1;
+    padding: 7px 16px;
+    font-weight: 600;
+}
+
+.filter-btn:hover,
+.filter-btn.active {
+    background: linear-gradient(135deg, #06b6d4, #2563eb);
+    border-color: transparent;
+    color: #ffffff;
+    box-shadow: 0 6px 16px -6px rgba(6, 182, 212, 0.6);
+}
+
+#ai-chat-container {
+    background: rgba(6, 10, 19, 0.55);
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    border-radius: 14px;
+}
+
+.btn-toggle-form,
+.btn-edit-profile,
+#btn-manual-summary,
+.btn-login {
+    background: rgba(34, 211, 238, 0.14);
+    border: 1px solid rgba(34, 211, 238, 0.4);
+    color: #67e8f9;
+    font-weight: 700;
+}
+
+.btn-toggle-form:hover,
+.btn-edit-profile:hover,
+#btn-manual-summary:hover,
+.btn-login:hover {
+    background: linear-gradient(135deg, rgba(6, 182, 212, 0.32), rgba(37, 99, 235, 0.32));
+    border-color: var(--dg-cyan);
+    color: #ffffff;
+}
+
+/* ==========================================================================
+   Responsive Breakpoints — Full Phone & Tablet Compatibility
+   ========================================================================== */
+@media (max-width: 960px) {
+    .dogops-tb-chip,
+    .dogops-tb-cloud {
+        display: none;
+    }
+}
+
+@media (max-width: 768px) {
+    body {
+        background-attachment: scroll;
+        padding-bottom: 24px;
+    }
+
+    /* Compact 2-cluster sticky mobile topbar */
+    .dogops-topbar {
+        padding: 8px 12px;
+        gap: 6px;
+    }
+
+    .dogops-tb-left {
+        gap: 7px;
+    }
+
+    .dogops-tb-brand {
+        font-size: 12px;
+        gap: 5px;
+    }
+
+    .dogops-tb-tag {
+        display: none;
+    }
+
+    .dogops-tb-repos {
+        display: none;
+    }
+
+    .dogops-tb-btn {
+        padding: 5px 8px !important;
+        font-size: 11px !important;
+    }
+
+    /* Mobile-native fluid card (no trapped viewport clipping!) */
+    .todo-container,
+    .todo-container.wide-mode {
+        width: calc(100% - 20px);
+        max-width: 100%;
+        min-height: auto;
+        max-height: none;
+        margin: 12px auto 0 auto;
+        padding: 20px 15px 18px 15px;
+        border-radius: 18px;
+    }
+
+    h1 {
+        font-size: 23px;
+        gap: 8px;
+        padding: 0 36px;
+    }
+
+    .emoji-paw {
+        font-size: 22px;
+    }
+
+    .subtitle {
+        font-size: 13px;
+        margin-bottom: 14px;
+    }
+
+    /* Horizontal swipeable pill tabs — zero squishing on phones! */
+    .nav-menu {
+        justify-content: flex-start;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        padding: 5px;
+        gap: 6px;
+        border-radius: 14px;
+        margin-bottom: 16px;
+    }
+
+    .nav-menu::-webkit-scrollbar {
+        display: none;
+    }
+
+    .nav-item {
+        flex: 0 0 auto;
+        padding: 9px 13px;
+        font-size: 13px;
+        border-radius: 10px;
+    }
+
+    /* Prevent iOS Safari auto-zoom on form focus (>=16px) */
+    input[type="text"],
+    input[type="password"],
+    input[type="email"],
+    .input-subgroup select,
+    .input-subgroup input[type="date"],
+    .input-subgroup input.location-input,
+    #quick-events-select,
+    #ai-quick-prompts-select {
+        font-size: 16px;
+    }
+
+    .advanced-inputs {
+        padding: 12px;
+        gap: 10px;
+    }
+
+    .input-subgroup {
+        min-width: calc(50% - 6px);
+    }
+
+    .button-group {
+        gap: 10px;
+    }
+
+    .button-group button {
+        padding: 13px 12px;
+        font-size: 15px;
+    }
+
+    /* History, Vaccines & AI sections expand naturally on phones */
+    #history-section,
+    #vaccine-section,
+    #ai-section,
+    #mydog-section {
+        height: auto;
+        overflow: visible;
+    }
+
+    #todo-list-container,
+    #vaccine-list-container {
+        max-height: 55vh;
+    }
+
+    #ai-chat-container {
+        min-height: 240px;
+        max-height: 48vh;
+    }
+
+    .vaccine-add-form,
+    .dog-details-card {
+        width: 100%;
+        max-width: 100%;
+        box-sizing: border-box;
+        padding: 16px;
+    }
+
+    .filter-group {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .filter-btn {
+        flex: 1 1 auto;
+        padding: 8px 10px;
+        font-size: 12.5px;
+    }
+
+    li,
+    .vaccine-card {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+        padding: 13px;
+        font-size: 15px;
+    }
+
+    .actions-wrapper {
+        justify-content: flex-end;
+        border-top: 1px solid rgba(148, 163, 184, 0.12);
+        padding-top: 8px;
+    }
+
+    .quick-inline-ui {
+        flex-wrap: wrap;
+    }
+
+    /* Hide desktop background-paw hidden logout hotspot on touch devices */
+    #logout-btn {
+        display: none !important;
+    }
+}
+
+@media (max-width: 480px) {
+    .dogops-topbar {
+        justify-content: space-between;
+    }
+
+    .dogops-tb-btn {
+        padding: 4px 7px !important;
+        font-size: 10.5px !important;
+    }
+
+    .input-subgroup {
+        min-width: 100%;
+    }
+
+    .input-subgroup > div[style*="display: flex"] {
+        flex-direction: column;
+    }
+
+    .gps-btn {
+        width: 100%;
+    }
+
+    .btn-header-logout,
+    .btn-header-settings {
+        top: 12px;
+        width: 30px;
+        height: 30px;
+    }
+
+    .btn-header-logout { right: 12px; }
+    .btn-header-settings { left: 12px; }
+}

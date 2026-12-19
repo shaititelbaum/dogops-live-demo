@@ -357,33 +357,32 @@
       document.head.appendChild(st);
     }
 
-    bar.style.cssText =
-      "direction:ltr;position:fixed;top:0;left:0;right:0;z-index:99999;background:rgba(6,10,19,0.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#e2e8f0;font-family:-apple-system,BlinkMacSystemFont,Inter,sans-serif;font-size:12.5px;padding:8px 18px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid rgba(148,163,184,0.2);box-shadow:0 4px 20px rgba(0,0,0,0.45);";
+    bar.id = "dogops-demo-topbar";
+    bar.className = "dogops-topbar";
     bar.innerHTML = `
-      <div style="display:flex;align-items:center;gap:11px;flex-wrap:wrap;">
-        <a id="dogops-bar-shai-link" href="https://shai.services" title="Back to shai.services Portfolio (AWS il-central-1 + Cloudflare WAF)" style="display:inline-flex;align-items:center;gap:7px;font-family:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:700;font-size:13px;color:#f8fafc;text-decoration:none;">
-          <span id="dogops-bar-shai-dot" style="width:9px;height:9px;border-radius:50%;background:#10b981;animation:dogops-pulse-green 2.2s infinite;display:inline-block;flex-shrink:0;"></span>
+      <div class="dogops-tb-left">
+        <a id="dogops-bar-shai-link" class="dogops-tb-brand" href="https://shai.services" title="Back to shai.services Portfolio (AWS il-central-1 + Cloudflare WAF)">
+          <span id="dogops-bar-shai-dot" class="dogops-tb-dot"></span>
           <span>shai.services</span>
-          <span id="dogops-bar-shai-tag" style="font-size:10px;font-weight:600;color:#10b981;background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.35);padding:1px 7px;border-radius:999px;">OPERATIONAL</span>
-          <span style="font-size:11px;color:#22d3ee;margin-left:-2px;">↗</span>
+          <span id="dogops-bar-shai-tag" class="dogops-tb-tag">OPERATIONAL</span>
+          <span class="dogops-tb-ext">↗</span>
         </a>
-        <span style="width:1px;height:16px;background:rgba(148,163,184,0.3);display:inline-block;"></span>
-        <span id="dogops-bar-dogops-link" title="dogops.co — Live Serverless AWS il-central-1 Sandbox" style="display:inline-flex;align-items:center;gap:7px;font-family:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:700;font-size:13px;color:#f8fafc;">
-          <span id="dogops-bar-dogops-dot" style="width:9px;height:9px;border-radius:50%;background:#10b981;animation:dogops-pulse-green 2.2s infinite;display:inline-block;flex-shrink:0;"></span>
+        <span class="dogops-tb-divider" aria-hidden="true"></span>
+        <span id="dogops-bar-dogops-link" class="dogops-tb-brand" title="dogops.co — Live Serverless AWS il-central-1 Sandbox">
+          <span id="dogops-bar-dogops-dot" class="dogops-tb-dot"></span>
           <span>dogops.co</span>
-          <span id="dogops-bar-dogops-tag" style="font-size:10px;font-weight:600;color:#10b981;background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.35);padding:1px 7px;border-radius:999px;">OPERATIONAL</span>
+          <span id="dogops-bar-dogops-tag" class="dogops-tb-tag">OPERATIONAL</span>
         </span>
-        <span style="background:rgba(56,189,248,0.16);border:1px solid rgba(56,189,248,0.45);color:#38bdf8;font-weight:700;padding:2px 9px;border-radius:999px;font-size:11px;">LIVE DEMO · $0/mo</span>
-        <span id="dogops-cloud-status" style="color:#34d399;font-weight:600;">☁️ Connecting to AWS il-central-1...</span>
+        <span class="dogops-tb-chip">LIVE DEMO · $0/mo</span>
+        <span id="dogops-cloud-status" class="dogops-tb-cloud">☁️ Connecting to AWS il-central-1...</span>
       </div>
-      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-        <button id="dogops-share-btn" type="button" style="cursor:pointer;white-space:nowrap;background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:6px;padding:4px 10px;font-size:11.5px;font-weight:600;">🔗 Share Session</button>
-        <button id="dogops-reset-btn" type="button" style="cursor:pointer;white-space:nowrap;background:#1e293b;color:#fbbf24;border:1px solid #334155;border-radius:6px;padding:4px 10px;font-size:11.5px;font-weight:600;">↺ Reset</button>
-        <a href="https://github.com/shaititelbaum/dogops-infra" target="_blank" rel="noopener" style="white-space:nowrap;color:#93c5fd;text-decoration:none;font-weight:600;padding:4px 8px;border:1px solid rgba(147,197,253,0.35);border-radius:6px;">EKS / GitOps Repos ↗</a>
+      <div class="dogops-tb-right">
+        <button id="dogops-share-btn" class="dogops-tb-btn" type="button">🔗 Share Session</button>
+        <button id="dogops-reset-btn" class="dogops-tb-btn dogops-tb-btn-warn" type="button">↺ Reset</button>
+        <a class="dogops-tb-repos" href="https://github.com/shaititelbaum/dogops-infra" target="_blank" rel="noopener">EKS / GitOps Repos ↗</a>
       </div>
     `;
     document.body.prepend(bar);
-    document.body.style.paddingTop = "46px";
 
     // Live AWS /health probes for both top-bar operational badges
     async function probeTopBarHealth(baseUrl, dotId, tagId, linkId, domain) {
